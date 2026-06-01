@@ -1,16 +1,63 @@
-# React + Vite
+# Eyes of Memorie - Application de Partage Photo Collaboratif
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Eyes of Memorie** est une application web collaborative pour les mariages et événements. Elle permet de créer des albums partagés cloisonnés par événement, où les invités ne voient que les photos sur lesquelles ils apparaissent grâce à la reconnaissance faciale effectuée côté client (via TensorFlow face-api).
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Fonctionnalités Principales
+1. **Gestion d'accès et comptes sécurisés** : Inscription et connexion avec chiffrement sécurisé (PBKDF2).
+2. **Cloisonnement multi-événements** : Création d'événements avec code unique à 6 caractères (ex: `JULMAR`) et mot de passe de contribution (`JULMAR-SHARE`).
+3. **Reconnaissance faciale & Galerie privée** : Chaque invité configure son profil et son visage, puis ne voit que les photos de l'événement où son visage est détecté.
+4. **Console d'administration** : Téléchargement en masse, suppression de photos, promotion de contributeurs et statistiques.
+5. **Téléchargement direct** : Les liens de téléchargement forcent l'enregistrement local de la photo au lieu de l'ouvrir dans le navigateur.
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Structure Techniques
+* **Frontend** : React + Vite + Vanilla CSS.
+* **Backend** : Node.js + Express.js.
+* **Base de Données** : SQLite (persistance et intégrité relationnelle via clés étrangères).
+* **IA & Détection** : `@vladmandic/face-api` (modèles chargés localement).
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Déploiement Production avec Docker
+
+L'application est entièrement Dockerisée avec un build multi-étape léger (`node:20-slim`). Le conteneur compile le frontend React et fait tourner le serveur Express.
+
+### Prérequis
+* Docker Desktop démarré sur votre machine.
+
+### 1. Construction de l'image Docker locale
+Pour construire l'image Docker de l'application :
+```bash
+docker build -t eyes-of-memorie:latest .
+```
+
+### 2. Lancement du Conteneur (avec persistance des données)
+Pour garantir que vos photos téléversées et votre base de données SQLite ne soient pas perdues à l'arrêt ou à la mise à jour du conteneur, vous devez monter des volumes persistants sur votre machine hôte :
+
+```bash
+docker run -d -p 5000:5000 \
+  --name eyes-of-memorie \
+  -v /chemin/vers/votre/base/database.db:/app/server/database.db \
+  -v /chemin/vers/vos/uploads:/app/server/uploads \
+  eyes-of-memorie:latest
+```
+
+---
+
+## Intégration Continue (CI/CD) et Publication en Ligne
+
+Le projet inclut un workflow GitHub Actions préconfiguré dans le dossier `.github/workflows/docker-publish.yml`.
+
+### Publication automatique sur GitHub Container Registry (GHCR) :
+À chaque fois que vous poussez des commits sur la branche principale (`main` ou `master`) de votre dépôt GitHub, les étapes suivantes s'exécutent automatiquement :
+1. Récupération du code.
+2. Construction de l'image Docker.
+3. Publication de la dernière image Docker sur **GitHub Container Registry** (`ghcr.io`).
+
+Vous pouvez ensuite télécharger cette image depuis n'importe quel serveur en ligne avec la commande :
+```bash
+docker pull ghcr.io/<votre-nom-utilisateur-github>/eyes-of-memorie:latest
+```
