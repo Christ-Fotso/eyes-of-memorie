@@ -1,0 +1,747 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Upload, Image as ImageIcon, Sparkles, Key, CheckCircle, Camera, Edit2, AlertTriangle } from 'lucide-react';
+import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
+
+export default function GuestPortal({ currentUser, event }) {
+  // Session member states
+  const [member, setMember] = useState(null); // { userId, name, role, bio, isContributor, selfiePath }
+  const [personalPhotos, setPersonalPhotos] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Configuration / Editing face states
+  const [isEditingFace, setIsEditingFace] = useState(false);
+  const [authMethod, setAuthMethod] = useState('webcam'); // 'webcam' or 'file'
+  const [imageSrc, setImageSrc] = useState(null);
+  const [descriptor, setDescriptor] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [configError, setConfigError] = useState('');
+  const [webcamStatus, setWebcamStatus] = useState('unknown'); // 'unknown', 'allowed', 'denied', 'unsupported'
+
+  // Form fields
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('');
+  const [bio, setBio] = useState('');
+  const [shareCode, setShareCode] = useState('');
+
+  // Promotion code states
+  const [promoCode, setPromoCode] = useState('');
+  const [promoError, setPromoError] = useState('');
+  const [promoSuccess, setPromoSuccess] = useState(false);
+
+  // Upload states for contributor
+  const [uploadQueue, setUploadQueue] = useState([]); // { id, file, filename, status, thumbnail }
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Lightbox
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+
+  // Refs
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    fetchMemberStatus();
+    fetchPersonalPhotos();
+  }, [event, currentUser]);
+
+  // Monitor webcam support and start webcam when editing/configuring face
+  useEffect(() => {
+    const showConfig = member && (!member.selfiePath || member.selfiePath.includes('default.jpg') || isEditingFace);
+    if (!showConfig) {
+      stopCamera();
+      return;
+    }
+
+    const isCameraSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    if (!isCameraSupported) {
+      setWebcamStatus('unsupported');
+      setAuthMethod('file');
+      return;
+    }
+
+    if (authMethod === 'webcam' && !imageSrc) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+
+    return () => stopCamera();
+  }, [authMethod, imageSrc, member, isEditingFace]);
+
+  const startCamera = async () => {
+    try {
+      setConfigError('');
+      setWebcamStatus('unknown');
+      
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          width: { ideal: 640 }, 
+          height: { ideal: 480 },
+          facingMode: 'user' 
+        } 
+      });
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.playsInline = true;
+        videoRef.current.muted = true;
+        
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current.play().catch(e => console.error("Video play failed:", e));
+        };
+        
+        streamRef.current = stream;
+        setWebcamStatus('allowed');
+      }
+    } catch (err) {
+      console.error('Error starting camera in config:', err);
+      setWebcamStatus('denied');
+      setConfigError('Accès à la caméra refusé ou indisponible. Veuillez utiliser l\'upload de fichier.');
+      setAuthMethod('file');
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current || webcamStatus !== 'allowed') return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth || 640;
+      canvas.height = videoRef.current.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      
+      // Mirror the draw for user selfie
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      const dataUrl = canvas.toDataURL('image/jpeg');
+      setImageSrc(dataUrl);
+      stopCamera();
+      analyzeFace(dataUrl);
+    } catch (err) {
+      console.error('Capture error:', err);
+      setConfigError('Erreur lors de la capture de l\'image.');
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target.result;
+      setImageSrc(dataUrl);
+      analyzeFace(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const analyzeFace = async (src) => {
+    setIsAnalyzing(true);
+    setConfigError('');
+    try {
+      const img = new Image();
+      img.src = src;
+      await new Promise((resolve) => {
+        img.onload = resolve;
+      });
+
+      const resizedCanvas = resizeImageToMax(img, 800);
+      const faceData = await detectSingleFaceDescriptor(resizedCanvas);
+
+      if (!faceData) {
+        throw new Error('Aucun visage détecté sur la photo. Prenez une photo claire et bien éclairée de face.');
+      }
+
+      setDescriptor(faceData.descriptor);
+    } catch (err) {
+      console.error(err);
+      setConfigError(err.message || 'Erreur d\'analyse faciale.');
+      setImageSrc(null);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleResetPhoto = () => {
+    setImageSrc(null);
+    setDescriptor(null);
+    setConfigError('');
+  };
+
+  const handleSaveConfig = async (e) => {
+    e.preventDefault();
+    if (!descriptor || !imageSrc) {
+      setConfigError('Veuillez ajouter et analyser votre photo d\'abord.');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setConfigError('');
+
+    try {
+      const res = await fetch('/api/events/join/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: event.id,
+          userId: currentUser.id,
+          name: name || member?.name || currentUser.username,
+          role,
+          bio,
+          selfie: imageSrc,
+          descriptor,
+          code: shareCode
+        })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setIsEditingFace(false);
+        handleResetPhoto();
+        fetchMemberStatus();
+        fetchPersonalPhotos();
+      } else {
+        setConfigError(data.error || 'Erreur lors de l\'enregistrement.');
+      }
+    } catch (err) {
+      console.error(err);
+      setConfigError('Erreur de communication avec le serveur.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const startEditing = () => {
+    if (member) {
+      setName(member.name || '');
+      setRole(member.role || '');
+      setBio(member.bio || '');
+      setImageSrc(member.selfiePath);
+      // Wait, we keep descriptor null until they take/upload a new photo, forcing them to re-verify or keep it.
+      // But actually, it's safer to let them upload a new one.
+      setDescriptor(null); 
+      setImageSrc(null); // Force upload a new selfie when editing
+      setIsEditingFace(true);
+    }
+  };
+
+  const fetchMemberStatus = async () => {
+    try {
+      const res = await fetch(`/api/events/${event.id}/members`);
+      const data = await res.json();
+      if (data.success) {
+        const currentMember = data.members.find(m => m.userId === currentUser.id);
+        setMember(currentMember);
+      }
+    } catch (err) {
+      console.error('Error fetching member status:', err);
+    }
+  };
+
+  const fetchPersonalPhotos = async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch(`/api/guest-photos/${event.id}/${currentUser.id}`);
+      const data = await res.json();
+      if (data.success) {
+        setPersonalPhotos(data.photos);
+      }
+    } catch (err) {
+      console.error('Error fetching personal photos:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handlePromote = async (e) => {
+    e.preventDefault();
+    setPromoError('');
+    setPromoSuccess(false);
+
+    try {
+      const res = await fetch('/api/events/promote-contributor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: event.id,
+          userId: currentUser.id,
+          code: promoCode
+        })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setPromoSuccess(true);
+        setPromoCode('');
+        fetchMemberStatus();
+      } else {
+        setPromoError(data.error || 'Code invalide.');
+      }
+    } catch (err) {
+      setPromoError('Erreur lors de la promotion en contributeur.');
+    }
+  };
+
+  const handleBulkFileSelect = (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    const newQueueItems = files.map(file => ({
+      id: Math.random().toString(36).substr(2, 9),
+      file: file,
+      filename: file.name,
+      status: 'pending',
+      thumbnail: URL.createObjectURL(file)
+    }));
+
+    setUploadQueue(prev => [...prev, ...newQueueItems]);
+  };
+
+  const processUploadQueue = async () => {
+    if (isUploading || !uploadQueue.some(item => item.status === 'pending')) return;
+    
+    setIsUploading(true);
+    const pendingItems = [...uploadQueue];
+
+    const { detectAllFacesDescriptors } = await import('../utils/faceApi');
+
+    for (let i = 0; i < pendingItems.length; i++) {
+      const item = pendingItems[i];
+      if (item.status !== 'pending') continue;
+
+      setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'processing' } : q));
+
+      try {
+        const img = new Image();
+        img.src = item.thumbnail;
+        await new Promise((resolve) => {
+          img.onload = resolve;
+        });
+
+        const maxCanvas = resizeImageToMax(img, 1000);
+        const detectedFaces = await detectAllFacesDescriptors(maxCanvas);
+
+        const formData = new FormData();
+        formData.append('image', item.file);
+        formData.append('eventId', event.id);
+        formData.append('uploaderId', currentUser.id);
+        formData.append('uploaderName', member ? member.name : currentUser.username);
+        formData.append('faces', JSON.stringify(detectedFaces));
+
+        const res = await fetch('/api/upload-event-photo', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'completed' } : q));
+        } else {
+          throw new Error('Server upload failed');
+        }
+      } catch (err) {
+        console.error('Upload failed for file ' + item.filename, err);
+        setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'failed' } : q));
+      }
+    }
+
+    setIsUploading(false);
+    fetchPersonalPhotos();
+  };
+
+  // Determine if we need to show the configuration screen (descriptor is null or is editing)
+  const isPendingConfig = member && (!member.selfiePath || member.selfiePath.includes('default.jpg') || isEditingFace);
+
+  return (
+    <div className="guest-portal-container">
+      {isPendingConfig ? (
+        /* Render Photo Configuration Card Inline if face not set or editing */
+        <div className="glass-card max-w-md mx-auto animate-fade-in" style={{ marginTop: '1rem' }}>
+          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+            <h2 style={{ fontSize: '1.5rem' }}>
+              {isEditingFace ? 'Mettre à jour mon profil' : 'Enregistrer votre visage'}
+            </h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.25rem' }}>
+              Ajoutez votre photo pour apparaître dans l'album et être reconnu par vos amis.
+            </p>
+          </div>
+
+          {webcamStatus === 'unsupported' && (
+            <div className="ai-status-bar" style={{ background: 'rgba(245, 158, 11, 0.1)', borderColor: 'rgba(245, 158, 11, 0.2)', marginBottom: '1rem' }}>
+              <AlertTriangle size={16} className="text-warning" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                Webcam indisponible (Requiert HTTPS). Utilisez le bouton "Importer".
+              </p>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveConfig}>
+            {/* Selfie input */}
+            <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
+              {!imageSrc ? (
+                <div>
+                  {webcamStatus !== 'unsupported' && (
+                    <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', maxWidth: '240px', margin: '0 auto 1rem auto' }}>
+                      <button 
+                        type="button" 
+                        className={`btn btn-secondary flex-1 btn-sm ${authMethod === 'webcam' ? 'active' : ''}`}
+                        onClick={() => setAuthMethod('webcam')}
+                        style={{ padding: '0.3rem', fontSize: '0.75rem' }}
+                      >
+                        Camera
+                      </button>
+                      <button 
+                        type="button" 
+                        className={`btn btn-secondary flex-1 btn-sm ${authMethod === 'file' ? 'active' : ''}`}
+                        onClick={() => setAuthMethod('file')}
+                        style={{ padding: '0.3rem', fontSize: '0.75rem' }}
+                      >
+                        Importer
+                      </button>
+                    </div>
+                  )}
+
+                  {authMethod === 'webcam' && webcamStatus !== 'unsupported' ? (
+                    <div>
+                      <div className="webcam-container" style={{ maxWidth: '300px' }}>
+                        <video ref={videoRef} className="webcam-video" autoPlay playsInline muted></video>
+                        <div className="webcam-overlay"><div className="webcam-face-indicator"></div></div>
+                      </div>
+                      <button type="button" className="btn btn-sm" onClick={capturePhoto} style={{ maxWidth: '300px', margin: '0 auto', display: 'flex' }}>
+                        Prendre photo
+                      </button>
+                    </div>
+                  ) : (
+                    <div 
+                      className="dropzone"
+                      onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                      style={{ padding: '1.5rem', maxWidth: '300px', margin: '0 auto' }}
+                    >
+                      <Upload size={24} className="dropzone-icon" />
+                      <p style={{ fontSize: '0.75rem' }}>Sélectionner photo</p>
+                      <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="file-input" 
+                        accept="image/*"
+                        onChange={handleFileChange}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <img src={imageSrc} alt="Selfie" className="profile-avatar" style={{ width: '100px', height: '100px' }} />
+                  {isAnalyzing ? (
+                    <div className="ai-status-bar" style={{ marginTop: '0.5rem', justifyContent: 'center', padding: '0.5rem' }}>
+                      <div className="loader-spinner"></div>
+                      <span style={{ fontSize: '0.8rem' }}>Analyse IA...</span>
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: '0.5rem' }}>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={handleResetPhoto}>
+                        Changer de photo
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label>Nom complet</label>
+              <input 
+                type="text" 
+                className="form-control" 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex: Sophie Lambert"
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Lien / Rôle</label>
+              <input 
+                type="text" 
+                className="form-control" 
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                placeholder="Ex: Amie du marié, Cousine"
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Biographie</label>
+              <textarea 
+                className="form-control" 
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Un mot sympa..."
+                rows="2"
+              ></textarea>
+            </div>
+
+            {configError && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginBottom: '1rem', textAlign: 'center' }}>{configError}</p>}
+
+            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+              {isEditingFace && (
+                <button type="button" className="btn btn-secondary flex-1" onClick={() => setIsEditingFace(false)}>
+                  Annuler
+                </button>
+              )}
+              <button type="submit" className="btn flex-1" disabled={isAnalyzing || !descriptor}>
+                {isAnalyzing ? 'Validation IA...' : 'Enregistrer'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : (
+        /* Regular Dashboard View */
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '2rem' }}>
+          
+          {/* Sidebar */}
+          <div style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+            
+            {/* Member Profile card with edit button */}
+            {member && (
+              <div className="glass-card profile-card" style={{ position: 'relative' }}>
+                <button 
+                  className="btn btn-secondary"
+                  style={{
+                    position: 'absolute',
+                    top: '10px',
+                    right: '10px',
+                    padding: '0.35rem',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid var(--glass-border)'
+                  }}
+                  onClick={startEditing}
+                  title="Modifier mon profil et ma photo"
+                >
+                  <Edit2 size={12} />
+                </button>
+                <img src={member.selfiePath} alt="Selfie" className="profile-avatar" />
+                <div>
+                  <h2 className="profile-name">{member.name}</h2>
+                  <span className="profile-role">{member.role}</span>
+                  {member.bio && <p className="profile-bio">{member.bio}</p>}
+                </div>
+              </div>
+            )}
+
+            {/* Contributor Promotion */}
+            {member && !member.isContributor && (
+              <div className="glass-card">
+                <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Key size={18} className="text-secondary" /> Devenir Contributeur
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+                  Entrez le code de partage généré par l'organisateur pour pouvoir uploader vos photos dans l'album.
+                </p>
+                <form onSubmit={handlePromote} style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input 
+                    type="text" 
+                    className="form-control"
+                    style={{ flex: 1 }}
+                    placeholder="Code de partage" 
+                    value={promoCode}
+                    onChange={(e) => setPromoCode(e.target.value)}
+                    required
+                  />
+                  <button type="submit" className="btn btn-cyan">Activer</button>
+                </form>
+                {promoError && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: '0.5rem' }}>{promoError}</p>}
+                {promoSuccess && <p style={{ color: 'var(--color-success)', fontSize: '0.8rem', marginTop: '0.5rem' }}>Mode contributeur activé !</p>}
+              </div>
+            )}
+
+            {/* Bulk Uploader */}
+            {member && member.isContributor && (
+              <div className="glass-card">
+                <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Upload size={18} className="text-secondary" /> Espace Téléversement
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+                  Vous êtes contributeur de cet événement ! Ajoutez les clichés que vous avez pris.
+                </p>
+                
+                <div 
+                  className="dropzone" 
+                  style={{ padding: '1.5rem 1rem' }}
+                  onClick={() => document.getElementById('contributor-bulk-input').click()}
+                >
+                  <Upload size={24} className="dropzone-icon" />
+                  <p style={{ fontSize: '0.85rem' }}>Glisser/sélectionner des photos</p>
+                  <input 
+                    type="file" 
+                    id="contributor-bulk-input"
+                    className="file-input" 
+                    multiple 
+                    accept="image/*"
+                    onChange={handleBulkFileSelect}
+                  />
+                </div>
+
+                {uploadQueue.length > 0 && (
+                  <div className="upload-queue">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span className="queue-title">{uploadQueue.length} photo(s)</span>
+                      <button 
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                        onClick={() => setUploadQueue([])}
+                        disabled={isUploading}
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                    <div style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {uploadQueue.map(item => (
+                        <div key={item.id} className="queue-item" style={{ padding: '0.5rem' }}>
+                          <div className="queue-item-info">
+                            <img src={item.thumbnail} alt="thumb" className="queue-thumbnail" style={{ width: '30px', height: '30px' }} />
+                            <span className="queue-filename" style={{ fontSize: '0.75rem', maxWidth: '120px' }}>{item.filename}</span>
+                          </div>
+                          <span className={`queue-status ${item.status}`} style={{ fontSize: '0.7rem' }}>
+                            {item.status === 'pending' && 'Prêt'}
+                            {item.status === 'processing' && 'Indexation...'}
+                            {item.status === 'completed' && 'Fait'}
+                            {item.status === 'failed' && 'Erreur'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <button 
+                      className="btn btn-cyan w-full" 
+                      style={{ marginTop: '0.5rem' }}
+                      onClick={processUploadQueue}
+                      disabled={isUploading || !uploadQueue.some(i => i.status === 'pending')}
+                    >
+                      {isUploading ? 'Traitement...' : 'Téléverser'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Main Column: Personalized Gallery */}
+          <div style={{ gridColumn: 'span 8' }}>
+            <div className="glass-card">
+              <div className="gallery-header">
+                <h2>Photos de vous ({personalPhotos.length})</h2>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Reconnaissance faciale instantanée</span>
+              </div>
+
+              {isLoading ? (
+                <div className="ai-status-bar">
+                  <div className="loader-spinner"></div>
+                  <span>Calcul des visages correspondants...</span>
+                </div>
+              ) : personalPhotos.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '4rem 2rem', color: 'var(--text-muted)' }}>
+                  <ImageIcon size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
+                  <h3>Aucune photo trouvée</h3>
+                  <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>
+                    Vous n'avez pas encore été identifié sur les photos de cet événement. L'organisateur ou les contributeurs n'ont peut-être pas encore importé de clichés.
+                  </p>
+                </div>
+              ) : (
+                <div className="gallery-grid">
+                  {personalPhotos.map(photo => (
+                    <div 
+                      key={photo.id} 
+                      className="gallery-item"
+                      onClick={() => setSelectedPhoto(photo)}
+                    >
+                      <img src={photo.path} alt="Événement" className="gallery-img" />
+                      <div className="gallery-item-overlay">
+                        <div className="gallery-item-info">
+                          <span className="gallery-item-uploader">Par {photo.uploaderName}</span>
+                          <span className="gallery-item-date">{new Date(photo.uploadedAt).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal */}
+      {selectedPhoto && (
+        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedPhoto(null)}>
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <button className="lightbox-close" onClick={() => setSelectedPhoto(null)}>✕</button>
+            
+            <div className="lightbox-img-wrapper">
+              <img src={selectedPhoto.path} alt="Grand Format" className="lightbox-img" id={`lightbox-image-${selectedPhoto.id}`} />
+              
+              {/* Highlight guest's face */}
+              {selectedPhoto.matchBox && (
+                <div 
+                  className="face-highlight-box"
+                  ref={(el) => {
+                    if (!el) return;
+                    const img = document.getElementById(`lightbox-image-${selectedPhoto.id}`);
+                    if (img) {
+                      const updatePosition = () => {
+                        const naturalW = img.naturalWidth;
+                        const naturalH = img.naturalHeight;
+                        if (naturalW && naturalH) {
+                          el.style.left = `${(selectedPhoto.matchBox.x / naturalW) * 100}%`;
+                          el.style.top = `${(selectedPhoto.matchBox.y / naturalH) * 100}%`;
+                          el.style.width = `${(selectedPhoto.matchBox.width / naturalW) * 100}%`;
+                          el.style.height = `${(selectedPhoto.matchBox.height / naturalH) * 100}%`;
+                        }
+                      };
+                      if (img.complete) {
+                        updatePosition();
+                      } else {
+                        img.onload = updatePosition;
+                      }
+                    }
+                  }}
+                />
+              )}
+            </div>
+
+            <div className="lightbox-meta">
+              <div>
+                <p style={{ fontWeight: 600 }}>Prise par {selectedPhoto.uploaderName}</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                  Le {new Date(selectedPhoto.uploadedAt).toLocaleDateString()} à {new Date(selectedPhoto.uploadedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                </p>
+              </div>
+              <a 
+                href={`/api/download-photo?filePath=${encodeURIComponent(selectedPhoto.path)}&filename=${encodeURIComponent(selectedPhoto.filename)}`}
+                className="btn btn-cyan"
+                style={{ padding: '0.5rem 1rem' }}
+              >
+                Télécharger
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

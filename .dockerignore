@@ -1,0 +1,11 @@
+node_modules
+dist
+server/database.db
+server/database.json
+server/database.json.bak
+server/uploads
+.git
+.gitignore
+README.md
+Dockerfile
+docker-compose.yml

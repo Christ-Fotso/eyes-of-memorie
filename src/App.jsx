@@ -1,0 +1,296 @@
+import React, { useState, useEffect } from 'react';
+import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark } from 'lucide-react';
+import { loadModels } from './utils/faceApi';
+import AuthScreen from './components/AuthScreen';
+import EventSelector from './components/EventSelector';
+import JoinEventConfig from './components/JoinEventConfig';
+import GuestPortal from './components/GuestPortal';
+import GuestLookup from './components/GuestLookup';
+import ContributorsList from './components/ContributorsList';
+import OrganizerPortal from './components/OrganizerPortal';
+
+export default function App() {
+  // Global App States
+  const [modelsLoaded, setModelsLoaded] = useState(false);
+  const [loadingError, setLoadingError] = useState(null);
+  
+  // Authentication
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('currentUser');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  
+  // Event Session
+  const [activeEvent, setActiveEvent] = useState(() => {
+    try {
+      const saved = localStorage.getItem('activeEvent');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [configEvent, setConfigEvent] = useState(null); // event currently being joined/configured
+  
+  // Event Workspace Tabs
+  const [activeTab, setActiveTab] = useState('gallery'); // gallery, lookup, contributors, organizer
+  const [eventUserStatus, setEventUserStatus] = useState(null); // member details for active event
+
+  // Synchronize authentication and event states with localStorage
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem('currentUser');
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (activeEvent) {
+      localStorage.setItem('activeEvent', JSON.stringify(activeEvent));
+    } else {
+      localStorage.removeItem('activeEvent');
+    }
+  }, [activeEvent]);
+
+  // Initialize face-api models
+  useEffect(() => {
+    async function init() {
+      try {
+        await loadModels();
+        setModelsLoaded(true);
+      } catch (err) {
+        console.error('Failed to load face-api models:', err);
+        setLoadingError('Impossible de charger les modèles IA de reconnaissance faciale. Les poids sont-ils présents dans /public/models/ ?');
+      }
+    }
+    init();
+  }, []);
+
+  // Fetch user membership status when activeEvent changes
+  useEffect(() => {
+    if (activeEvent && currentUser) {
+      fetchEventUserStatus();
+    } else {
+      setEventUserStatus(null);
+    }
+  }, [activeEvent, currentUser]);
+
+  const fetchEventUserStatus = async () => {
+    try {
+      const res = await fetch(`/api/events/${activeEvent.id}/members`);
+      const data = await res.json();
+      if (data.success) {
+        // Find if current user is a configured member
+        const member = data.members.find(m => m.userId === currentUser.id);
+        if (member) {
+          setEventUserStatus(member);
+        } else if (activeEvent.creatorId === currentUser.id) {
+          // If creator but not in list yet (e.g. initial setup)
+          setEventUserStatus({
+            userId: currentUser.id,
+            name: 'Organisateur',
+            role: 'Créateur',
+            isContributor: true,
+            selfiePath: '/uploads/selfies/default.jpg'
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching event user status:', err);
+    }
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setActiveEvent(null);
+    setConfigEvent(null);
+    setActiveTab('gallery');
+  };
+
+  const getEventIcon = (type) => {
+    switch (type) {
+      case 'Mariage': return <Heart size={18} className="text-accent" />;
+      case 'Anniversaire': return <Gift size={18} className="text-secondary" />;
+      case 'Soirée': return <GlassWater size={18} className="text-primary" />;
+      default: return <Landmark size={18} className="text-muted" />;
+    }
+  };
+
+  return (
+    <div className="app-container">
+      {/* Background glowing atmospheres */}
+      <div className="glowing-bg-orbs">
+        <div className="orb orb-1"></div>
+        <div className="orb orb-2"></div>
+      </div>
+
+      {/* 1. Navbar: Displayed only when user is logged in & models are loaded */}
+      {modelsLoaded && currentUser && (
+        <nav className="navbar">
+          <div className="brand" onClick={() => { setActiveEvent(null); setConfigEvent(null); }}>
+            <div className="brand-logo">
+              <Sparkles size={20} color="#fff" />
+            </div>
+            <span className="brand-name">Eyes of Memorie</span>
+          </div>
+
+          {/* If inside an active event, display tabs for that event */}
+          {activeEvent ? (
+            <div className="nav-links">
+              <button 
+                className="nav-btn"
+                onClick={() => { setActiveEvent(null); setActiveTab('gallery'); }}
+                title="Retour aux événements"
+              >
+                <ArrowLeft size={16} /> <span>Événements</span>
+              </button>
+
+              <button 
+                className={`nav-btn ${activeTab === 'gallery' ? 'active' : ''}`}
+                onClick={() => setActiveTab('gallery')}
+              >
+                <Camera size={16} /> <span>Ma Galerie</span>
+              </button>
+              
+              <button 
+                className={`nav-btn ${activeTab === 'lookup' ? 'active' : ''}`}
+                onClick={() => setActiveTab('lookup')}
+              >
+                <Search size={16} /> <span>Qui est-ce ?</span>
+              </button>
+
+              <button 
+                className={`nav-btn ${activeTab === 'contributors' ? 'active' : ''}`}
+                onClick={() => setActiveTab('contributors')}
+              >
+                <Users size={16} /> <span>Contributeurs</span>
+              </button>
+
+              {/* Organizer tab: Show only to the event creator */}
+              {activeEvent.creatorId === currentUser.id && (
+                <button 
+                  className={`nav-btn ${activeTab === 'organizer' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('organizer')}
+                >
+                  <Settings size={16} /> <span>Organisateur</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            // Default global links
+            <div className="nav-links">
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', alignSelf: 'center', marginRight: '1rem' }}>
+                Utilisateur : <strong>{currentUser.username}</strong>
+              </span>
+              <button className="nav-btn" onClick={handleLogout}>
+                <LogOut size={16} /> <span>Déconnexion</span>
+              </button>
+            </div>
+          )}
+        </nav>
+      )}
+
+      {/* 2. Main Content */}
+      <main className="main-content">
+        {!modelsLoaded ? (
+          /* Sleek loading state while models initialize */
+          <div 
+            style={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              height: '75vh', 
+              textAlign: 'center',
+              maxWidth: '500px',
+              margin: '0 auto',
+              gap: '1.5rem'
+            }}
+          >
+            <div className="brand-logo" style={{ width: '60px', height: '60px', borderRadius: '16px' }}>
+              <Sparkles size={32} color="#fff" />
+            </div>
+            
+            {loadingError ? (
+              <div className="glass-card" style={{ borderColor: 'var(--color-danger)' }}>
+                <h3 style={{ color: 'var(--color-danger)', marginBottom: '0.5rem' }}>Erreur d'initialisation</h3>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{loadingError}</p>
+              </div>
+            ) : (
+              <div className="glass-card" style={{ width: '100%' }}>
+                <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Eyes of Memorie</h2>
+                <div className="ai-status-bar" style={{ marginBottom: 0, justifyContent: 'center' }}>
+                  <div className="loader-spinner"></div>
+                  <span>Chargement des réseaux neuronaux de détection faciale...</span>
+                </div>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '1rem' }}>
+                  Cette opération s'effectue entièrement en local dans votre navigateur.
+                </p>
+              </div>
+            )}
+          </div>
+        ) : !currentUser ? (
+          /* User Authentication Screen */
+          <AuthScreen onLoginSuccess={setCurrentUser} />
+        ) : configEvent ? (
+          /* Facial & Profile Configuration for newly joined event */
+          <JoinEventConfig 
+            currentUser={currentUser}
+            event={configEvent}
+            onConfigSuccess={() => {
+              // Go to event workspace once configured
+              setActiveEvent(configEvent);
+              setConfigEvent(null);
+            }}
+            onCancel={() => setConfigEvent(null)}
+          />
+        ) : !activeEvent ? (
+          /* Event Selector Dashboard */
+          <EventSelector 
+            currentUser={currentUser}
+            onSelectEvent={setActiveEvent}
+            onJoinConfig={setConfigEvent}
+          />
+        ) : (
+          /* Active Event Workspace */
+          <div className="animate-fade-in">
+            {/* Short Event Header Banner */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '1rem' }}>
+              <div className="brand-logo" style={{ width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0 }}>
+                {getEventIcon(activeEvent.type)}
+              </div>
+              <div>
+                <h2 style={{ fontSize: '1.35rem', margin: 0 }}>{activeEvent.name}</h2>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Le {new Date(activeEvent.date).toLocaleDateString()} • Code de ralliement : <strong>{activeEvent.code}</strong>
+                </p>
+              </div>
+            </div>
+
+            {/* Render Workspace Tab */}
+            {activeTab === 'gallery' && (
+              <GuestPortal 
+                currentUser={currentUser}
+                event={activeEvent}
+                onLogout={handleLogout}
+              />
+            )}
+            {activeTab === 'lookup' && (
+              <GuestLookup event={activeEvent} />
+            )}
+            {activeTab === 'contributors' && (
+              <ContributorsList event={activeEvent} />
+            )}
+            {activeTab === 'organizer' && activeEvent.creatorId === currentUser.id && (
+              <OrganizerPortal event={activeEvent} />
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,493 @@
+import React, { useState, useEffect } from 'react';
+import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2 } from 'lucide-react';
+import { detectAllFacesDescriptors, resizeImageToMax } from '../utils/faceApi';
+
+export default function OrganizerPortal({ event }) {
+  const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
+  const [photos, setPhotos] = useState([]);
+  const [guests, setGuests] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadQueue, setUploadQueue] = useState([]); // { id, file, filename, status, progress, thumbnail, facesFound }
+
+  // Lightbox
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+
+  useEffect(() => {
+    fetchStats();
+    fetchPhotos();
+    fetchGuests();
+  }, [event]);
+
+  const fetchStats = async () => {
+    try {
+      const res = await fetch(`/api/admin/stats/${event.id}`);
+      const data = await res.json();
+      if (data.stats) setStats(data.stats);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const fetchPhotos = async () => {
+    try {
+      const res = await fetch(`/api/admin/photos/${event.id}`);
+      const data = await res.json();
+      if (data.success) setPhotos(data.photos.reverse());
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const fetchGuests = async () => {
+    try {
+      const res = await fetch(`/api/admin/guests/${event.id}`);
+      const data = await res.json();
+      if (data.success) setGuests(data.guests);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleBulkFileSelect = (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    const newQueueItems = files.map(file => ({
+      id: Math.random().toString(36).substr(2, 9),
+      file: file,
+      filename: file.name,
+      status: 'pending',
+      thumbnail: URL.createObjectURL(file),
+      facesFound: 0
+    }));
+
+    setUploadQueue(prev => [...prev, ...newQueueItems]);
+  };
+
+  const processUploadQueue = async () => {
+    if (isUploading || !uploadQueue.some(item => item.status === 'pending')) return;
+    
+    setIsUploading(true);
+    const pendingItems = [...uploadQueue];
+
+    for (let i = 0; i < pendingItems.length; i++) {
+      const item = pendingItems[i];
+      if (item.status !== 'pending') continue;
+
+      setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'processing' } : q));
+
+      try {
+        // Load image to run face recognition
+        const img = new Image();
+        img.src = item.thumbnail;
+        await new Promise((resolve) => {
+          img.onload = resolve;
+        });
+
+        // Run face-api to detect all faces
+        const maxCanvas = resizeImageToMax(img, 1000);
+        const detectedFaces = await detectAllFacesDescriptors(maxCanvas);
+
+        // Upload original file + descriptors to server
+        const formData = new FormData();
+        formData.append('image', item.file);
+        formData.append('eventId', event.id);
+        formData.append('uploaderId', 'admin');
+        formData.append('uploaderName', 'Organisateur');
+        formData.append('faces', JSON.stringify(detectedFaces));
+
+        const res = await fetch('/api/upload-event-photo', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'completed', facesFound: detectedFaces.length } : q));
+        } else {
+          throw new Error('Upload server failed');
+        }
+      } catch (err) {
+        console.error('Bulk upload processing error:', err);
+        setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'failed' } : q));
+      }
+    }
+
+    setIsUploading(false);
+    fetchStats();
+    fetchPhotos();
+  };
+
+  const handleDeletePhoto = async (id, e) => {
+    e.stopPropagation();
+    if (!window.confirm('Voulez-vous vraiment supprimer cette photo ?')) return;
+
+    try {
+      const res = await fetch(`/api/admin/photos/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        setPhotos(prev => prev.filter(p => p.id !== id));
+        fetchStats();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const identifyFaceDescriptor = (descriptor) => {
+    let bestMatch = null;
+    let minDistance = 0.55;
+
+    for (const g of guests) {
+      let sum = 0;
+      for (let i = 0; i < descriptor.length; i++) {
+        sum += Math.pow(descriptor[i] - g.descriptor[i], 2);
+      }
+      const distance = Math.sqrt(sum);
+      if (distance < minDistance) {
+        minDistance = distance;
+        bestMatch = g;
+      }
+    }
+
+    return bestMatch;
+  };
+
+  return (
+    <div className="organizer-portal-container animate-fade-in" style={{ marginTop: '1rem' }}>
+      
+      {/* Header and Stats */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+        <div>
+          <h2 style={{ fontSize: '1.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Settings className="text-cyan" /> Console de gestion
+          </h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Configurez le partage, uploadez en masse et gérez la bibliothèque.</p>
+        </div>
+        <button className="btn btn-secondary" onClick={() => { fetchStats(); fetchPhotos(); fetchGuests(); }}>
+          <RefreshCw size={14} /> Actualiser
+        </button>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="stats-grid">
+        <div className="glass-card stat-card">
+          <div className="stat-val">{stats.totalPhotos}</div>
+          <div className="stat-lbl">Photos Chargées</div>
+        </div>
+        <div className="glass-card stat-card">
+          <div className="stat-val">{stats.totalGuests}</div>
+          <div className="stat-lbl">Invités Identifiés</div>
+        </div>
+        <div className="glass-card stat-card">
+          <div className="stat-val">{stats.totalContributors}</div>
+          <div className="stat-lbl">Contributeurs</div>
+        </div>
+      </div>
+
+      {/* Main Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '2rem' }}>
+        
+        {/* Left Side: Upload & Code */}
+        <div style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          
+          {/* Upload Zone */}
+          <div className="glass-card">
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Upload size={18} className="text-cyan" /> Téléchargement en masse
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+              Glissez des photos de l'événement ici. L'intelligence artificielle s'occupe de scanner et regrouper les visages.
+            </p>
+
+            <div 
+              className="dropzone"
+              onClick={() => document.getElementById('organizer-bulk-input').click()}
+            >
+              <Upload size={32} className="dropzone-icon" style={{ color: 'var(--color-secondary)' }} />
+              <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>Sélectionner les fichiers</p>
+              <input 
+                type="file" 
+                id="organizer-bulk-input"
+                className="file-input" 
+                multiple 
+                accept="image/*"
+                onChange={handleBulkFileSelect}
+              />
+            </div>
+
+            {uploadQueue.length > 0 && (
+              <div className="upload-queue">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="queue-title">{uploadQueue.length} photo(s) en attente</span>
+                  <button 
+                    className="btn btn-secondary btn-sm"
+                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                    onClick={() => setUploadQueue([])}
+                    disabled={isUploading}
+                  >
+                    Vider
+                  </button>
+                </div>
+                <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {uploadQueue.map(item => (
+                    <div key={item.id} className="queue-item">
+                      <div className="queue-item-info">
+                        <img src={item.thumbnail} alt="thumb" className="queue-thumbnail" />
+                        <span className="queue-filename">{item.filename}</span>
+                      </div>
+                      <span className={`queue-status ${item.status}`}>
+                        {item.status === 'pending' && 'Prêt'}
+                        {item.status === 'processing' && 'Scan visages...'}
+                        {item.status === 'completed' && `${item.facesFound} visages`}
+                        {item.status === 'failed' && 'Échec'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <button 
+                  className="btn btn-cyan w-full"
+                  style={{ marginTop: '0.5rem' }}
+                  onClick={processUploadQueue}
+                  disabled={isUploading || !uploadQueue.some(i => i.status === 'pending')}
+                >
+                  {isUploading ? 'Indexation des visages...' : 'Lancer le traitement'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Settings Box */}
+          <div className="glass-card">
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Settings size={18} className="text-cyan" /> Paramètres de partage
+            </h3>
+            <div className="form-group">
+              <label>Code de partage Contributeur</label>
+              <input 
+                type="text" 
+                className="form-control" 
+                value={event.contributorCode}
+                style={{ textAlign: 'center', fontSize: '1.1rem', fontWeight: 600, letterSpacing: '0.05em' }}
+                readOnly
+              />
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.5rem' }}>
+                Partagez ce code avec vos amis ou photographes accrédités pour qu'ils puissent uploader leurs photos directement dans cet événement.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Right Side: Event Library */}
+        <div style={{ gridColumn: 'span 8' }}>
+          <div className="glass-card">
+            <div className="gallery-header">
+              <h2>Bibliothèque Générale ({photos.length} photos)</h2>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Cliquez pour afficher les correspondances d'identités</p>
+            </div>
+
+            {photos.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '5rem 2rem', color: 'var(--text-muted)' }}>
+                <ImageIcon size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
+                <h3>Aucune photo dans la galerie</h3>
+                <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>
+                  Glissez des clichés dans la zone de téléchargement pour lancer l'album collaboratif.
+                </p>
+              </div>
+            ) : (
+              <div className="gallery-grid">
+                {photos.map(photo => (
+                  <div 
+                    key={photo.id} 
+                    className="gallery-item"
+                    onClick={() => setSelectedPhoto(photo)}
+                  >
+                    <img src={photo.path} alt="Événement" className="gallery-img" />
+                    <button 
+                      className="btn btn-secondary" 
+                      style={{
+                        position: 'absolute',
+                        top: '10px',
+                        right: '10px',
+                        background: 'rgba(239, 68, 68, 0.2)',
+                        border: '1px solid rgba(239, 68, 68, 0.4)',
+                        padding: '0.35rem',
+                        borderRadius: '6px',
+                        color: '#f87171',
+                        opacity: 0,
+                        transition: 'var(--transition-smooth)'
+                      }}
+                      onClick={(e) => handleDeletePhoto(photo.id, e)}
+                      title="Supprimer la photo"
+                      id={`delete-photo-btn-${photo.id}`}
+                      onMouseEnter={() => {
+                        const el = document.getElementById(`delete-photo-btn-${photo.id}`);
+                        if (el) el.style.background = 'rgba(239, 68, 68, 0.8)';
+                      }}
+                      onMouseLeave={() => {
+                        const el = document.getElementById(`delete-photo-btn-${photo.id}`);
+                        if (el) el.style.background = 'rgba(239, 68, 68, 0.2)';
+                      }}
+                      ref={(el) => {
+                        if (el && el.parentElement) {
+                          el.parentElement.addEventListener('mouseenter', () => el.style.opacity = '1');
+                          el.parentElement.addEventListener('mouseleave', () => el.style.opacity = '0');
+                        }
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                    <div className="gallery-item-overlay">
+                      <div className="gallery-item-info">
+                        <span className="gallery-item-uploader">Par {photo.uploaderName}</span>
+                        <span className="gallery-item-date">{new Date(photo.uploadedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                      </div>
+                      <span 
+                        style={{
+                          fontSize: '0.75rem',
+                          background: 'rgba(6, 182, 212, 0.15)',
+                          color: '#22d3ee',
+                          padding: '0.2rem 0.5rem',
+                          borderRadius: '10px',
+                          fontWeight: 600
+                        }}
+                      >
+                        {photo.faces ? photo.faces.length : 0} face(s)
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+      </div>
+
+      {/* Lightbox with Interactive Face Tags */}
+      {selectedPhoto && (
+        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedPhoto(null)}>
+          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <button className="lightbox-close" onClick={() => setSelectedPhoto(null)}>✕</button>
+            
+            <div className="lightbox-img-wrapper">
+              <img src={selectedPhoto.path} alt="Grand format" className="lightbox-img" id={`admin-lightbox-image-${selectedPhoto.id}`} />
+              
+              {/* Highlight squares for ALL faces in the photo */}
+              {selectedPhoto.faces && selectedPhoto.faces.map((face, index) => {
+                const matchedGuest = identifyFaceDescriptor(face.descriptor);
+                
+                return (
+                  <div 
+                    key={index}
+                    style={{
+                      position: 'absolute',
+                      border: matchedGuest ? '2px solid #10b981' : '2px dashed #f59e0b',
+                      borderRadius: '4px',
+                      cursor: 'help',
+                      pointerEvents: 'auto'
+                    }}
+                    ref={(el) => {
+                      if (!el) return;
+                      const img = document.getElementById(`admin-lightbox-image-${selectedPhoto.id}`);
+                      if (img) {
+                        const updatePosition = () => {
+                          const naturalW = img.naturalWidth;
+                          const naturalH = img.naturalHeight;
+                          if (naturalW && naturalH) {
+                            el.style.left = `${(face.box.x / naturalW) * 100}%`;
+                            el.style.top = `${(face.box.y / naturalH) * 100}%`;
+                            el.style.width = `${(face.box.width / naturalW) * 100}%`;
+                            el.style.height = `${(face.box.height / naturalH) * 100}%`;
+                          }
+                        };
+                        if (img.complete) {
+                          updatePosition();
+                        } else {
+                          img.onload = updatePosition;
+                        }
+                      }
+                    }}
+                  >
+                    {/* Floating Tooltip displaying identity */}
+                    <div 
+                      style={{
+                        position: 'absolute',
+                        bottom: '105%',
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        background: 'rgba(5, 3, 12, 0.95)',
+                        color: '#fff',
+                        padding: '0.35rem 0.75rem',
+                        borderRadius: '6px',
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        border: matchedGuest ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
+                        opacity: 0,
+                        transition: 'var(--transition-smooth)',
+                        pointerEvents: 'none',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.5)'
+                      }}
+                      ref={(el) => {
+                        if (!el) return;
+                        el.parentElement.addEventListener('mouseenter', () => {
+                          el.style.opacity = '1';
+                          el.style.transform = 'translateX(-50%) translateY(-4px)';
+                        });
+                        el.parentElement.addEventListener('mouseleave', () => {
+                          el.style.opacity = '0';
+                          el.style.transform = 'translateX(-50%)';
+                        });
+                      }}
+                    >
+                      {matchedGuest ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }}></span>
+                          {matchedGuest.name} ({matchedGuest.role})
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#f59e0b' }}>
+                          <span>Visage inconnu</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="lightbox-meta">
+              <div>
+                <p style={{ fontWeight: 600 }}>Cliqué par l'organisateur</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                  Prise par {selectedPhoto.uploaderName} • {new Date(selectedPhoto.uploadedAt).toLocaleDateString()}
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button 
+                  className="btn btn-secondary" 
+                  style={{ padding: '0.5rem 1rem', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                  onClick={() => {
+                    handleDeletePhoto(selectedPhoto.id, { stopPropagation: () => {} });
+                    setSelectedPhoto(null);
+                  }}
+                >
+                  Supprimer
+                </button>
+                <a 
+                  href={`/api/download-photo?filePath=${encodeURIComponent(selectedPhoto.path)}&filename=${encodeURIComponent(selectedPhoto.filename)}`}
+                  className="btn btn-cyan"
+                  style={{ padding: '0.5rem 1rem' }}
+                >
+                  Télécharger
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
