@@ -64,7 +64,7 @@ export default function App() {
         setModelsLoaded(true);
       } catch (err) {
         console.error('Failed to load face-api models:', err);
-        setLoadingError('Impossible de charger les modèles IA de reconnaissance faciale. Les poids sont-ils présents dans /public/models/ ?');
+        setLoadingError(`Impossible de charger les modèles IA de reconnaissance faciale. Détail : ${err.message || err}. Veuillez vérifier que les poids sont présents dans /public/models/ et que la console ne contient pas d'erreurs réseau.`);
       }
     }
     init();

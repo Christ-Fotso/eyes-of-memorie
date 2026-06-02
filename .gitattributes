@@ -1,0 +1,13 @@
+# Prevent CRLF conversion for binary files
+*.bin binary
+*.jpg binary
+*.png binary
+*.jpeg binary
+*.gif binary
+*.svg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.eot binary
+*.ttf binary
+*.otf binary
