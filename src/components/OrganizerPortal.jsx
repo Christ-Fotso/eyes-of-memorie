@@ -145,7 +145,7 @@ export default function OrganizerPortal({ event, currentUser }) {
 
   const identifyFaceDescriptor = (descriptor) => {
     let bestMatch = null;
-    let minDistance = 0.55;
+    let minDistance = 0.45;
 
     for (const g of guests) {
       let sum = 0;

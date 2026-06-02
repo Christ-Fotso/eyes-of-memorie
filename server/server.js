@@ -301,7 +301,7 @@ app.post('/api/events/join/config', async (req, res) => {
     for (const m of eventMembers) {
       const storedDescriptor = JSON.parse(m.descriptor);
       const distance = calculateDistance(storedDescriptor, descriptor);
-      if (distance < 0.5) {
+      if (distance < 0.45) {
         return res.status(400).json({ error: 'Ce visage est déjà enregistré dans cet événement sous le nom de ' + m.name });
       }
     }
@@ -511,7 +511,7 @@ app.get('/api/guest-photos/:eventId/:userId', async (req, res) => {
 
     const memberDescriptor = JSON.parse(member.descriptor);
     const matchingPhotos = [];
-    const threshold = 0.55; // Strict matching threshold
+    const threshold = 0.45; // Stricter matching threshold
 
     // Filter event photos
     const eventPhotos = await db.all('SELECT * FROM photos WHERE eventId = ?', eventId);
@@ -604,7 +604,7 @@ app.post('/api/identify-guest', async (req, res) => {
     const eventMembers = await db.all('SELECT * FROM event_members WHERE eventId = ? AND descriptor IS NOT NULL', eventId);
     
     let bestMatch = null;
-    let minDistance = 0.55;
+    let minDistance = 0.45; // Stricter matching threshold
 
     for (const member of eventMembers) {
       const memberDescriptor = JSON.parse(member.descriptor);
