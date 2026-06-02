@@ -10,6 +10,18 @@ export function loadModels() {
   if (modelsPromise) return modelsPromise;
 
   modelsPromise = (async () => {
+    // Intercept fetch to bypass browser cache for model files
+    const originalFetch = window.fetch;
+    window.fetch = function (input, init) {
+      let url = typeof input === 'string' ? input : (input && input.url);
+      if (url && url.includes('/models/')) {
+        const separator = url.includes('?') ? '&' : '?';
+        const busterUrl = `${url}${separator}cb=${Date.now()}`;
+        return originalFetch(busterUrl, { ...init, cache: 'no-store' });
+      }
+      return originalFetch.apply(this, arguments);
+    };
+
     try {
       const MODEL_URL = '/models';
       // Load SSD MobileNet V1, Face Landmarks 68, and Face Recognition models
@@ -24,6 +36,9 @@ export function loadModels() {
       console.error('Error loading face-api models:', error);
       modelsPromise = null; // Allow retry on failure
       throw error;
+    } finally {
+      // Restore original fetch
+      window.fetch = originalFetch;
     }
   })();
 
