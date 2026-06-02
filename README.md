@@ -51,13 +51,25 @@ docker run -d -p 5000:5000 \
 
 Le projet inclut un workflow GitHub Actions préconfiguré dans le dossier `.github/workflows/docker-publish.yml`.
 
-### Publication automatique sur GitHub Container Registry (GHCR) :
+### Publication automatique sur Docker Hub :
 À chaque fois que vous poussez des commits sur la branche principale (`main` ou `master`) de votre dépôt GitHub, les étapes suivantes s'exécutent automatiquement :
 1. Récupération du code.
 2. Construction de l'image Docker.
-3. Publication de la dernière image Docker sur **GitHub Container Registry** (`ghcr.io`).
+3. Publication de la dernière image Docker sur **Docker Hub** dans le namespace `christfotso/eyes-of-memorie`.
 
-Vous pouvez ensuite télécharger cette image depuis n'importe quel serveur en ligne avec la commande :
+> [!NOTE]
+> Pour que le workflow fonctionne, vous devez ajouter un secret nommé `DOCKER_PASSWORD` (contenant votre token d'accès Docker Hub) dans les paramètres de votre dépôt GitHub (`Settings > Secrets and variables > Actions`).
+
+Vous pouvez ensuite télécharger et lancer cette image depuis n'importe quel serveur en ligne avec la commande :
 ```bash
-docker pull ghcr.io/<votre-nom-utilisateur-github>/eyes-of-memorie:latest
+docker pull christfotso/eyes-of-memorie:latest
+```
+
+Et la faire tourner avec persistance :
+```bash
+docker run -d -p 5000:5000 \
+  --name eyes-of-memorie \
+  -v /chemin/vers/votre/base/database.db:/app/server/database.db \
+  -v /chemin/vers/vos/uploads:/app/server/uploads \
+  christfotso/eyes-of-memorie:latest
 ```
