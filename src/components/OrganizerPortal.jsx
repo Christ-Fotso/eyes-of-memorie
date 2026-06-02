@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2 } from 'lucide-react';
 import { detectAllFacesDescriptors, resizeImageToMax } from '../utils/faceApi';
 
-export default function OrganizerPortal({ event }) {
+export default function OrganizerPortal({ event, currentUser }) {
   const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
   const [photos, setPhotos] = useState([]);
   const [guests, setGuests] = useState([]);
@@ -20,7 +20,9 @@ export default function OrganizerPortal({ event }) {
 
   const fetchStats = async () => {
     try {
-      const res = await fetch(`/api/admin/stats/${event.id}`);
+      const res = await fetch(`/api/admin/stats/${event.id}`, {
+        headers: { 'X-User-Id': currentUser?.id }
+      });
       const data = await res.json();
       if (data.stats) setStats(data.stats);
     } catch (err) {
@@ -30,7 +32,9 @@ export default function OrganizerPortal({ event }) {
 
   const fetchPhotos = async () => {
     try {
-      const res = await fetch(`/api/admin/photos/${event.id}`);
+      const res = await fetch(`/api/admin/photos/${event.id}`, {
+        headers: { 'X-User-Id': currentUser?.id }
+      });
       const data = await res.json();
       if (data.success) setPhotos(data.photos.reverse());
     } catch (err) {
@@ -40,7 +44,9 @@ export default function OrganizerPortal({ event }) {
 
   const fetchGuests = async () => {
     try {
-      const res = await fetch(`/api/admin/guests/${event.id}`);
+      const res = await fetch(`/api/admin/guests/${event.id}`, {
+        headers: { 'X-User-Id': currentUser?.id }
+      });
       const data = await res.json();
       if (data.success) setGuests(data.guests);
     } catch (err) {
@@ -123,7 +129,10 @@ export default function OrganizerPortal({ event }) {
     if (!window.confirm('Voulez-vous vraiment supprimer cette photo ?')) return;
 
     try {
-      const res = await fetch(`/api/admin/photos/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/photos/${id}`, { 
+        method: 'DELETE',
+        headers: { 'X-User-Id': currentUser?.id }
+      });
       const data = await res.json();
       if (data.success) {
         setPhotos(prev => prev.filter(p => p.id !== id));

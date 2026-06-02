@@ -286,7 +286,7 @@ export default function App() {
               <ContributorsList event={activeEvent} />
             )}
             {activeTab === 'organizer' && activeEvent.creatorId === currentUser.id && (
-              <OrganizerPortal event={activeEvent} />
+              <OrganizerPortal event={activeEvent} currentUser={currentUser} />
             )}
           </div>
         )}

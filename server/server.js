@@ -113,7 +113,7 @@ app.post('/api/auth/register', async (req, res) => {
 // 2. Connexion Utilisateur
 app.post('/api/auth/login', async (req, res) => {
   const { username, password } = req.body;
-  console.log(`[Login Attempt] Input Username: "${username}", Input Password: "${password}"`);
+  console.log(`[Login Attempt] Input Username: "${username}"`);
 
   if (!username || !password) {
     return res.status(400).json({ error: 'Identifiants manquants' });
@@ -644,8 +644,39 @@ app.post('/api/identify-guest', async (req, res) => {
  * -------------------------------------------------------------
  */
 
+// Middleware d'autorisation pour valider que le demandeur est le créateur de l'événement
+async function checkEventCreator(req, res, next) {
+  const eventId = req.params.eventId || req.query.eventId || req.body.eventId;
+  const requesterId = req.headers['x-user-id'];
+
+  if (!requesterId) {
+    return res.status(401).json({ error: 'Identification requise (X-User-Id)' });
+  }
+
+  if (!eventId) {
+    return res.status(400).json({ error: 'eventId requis pour la validation d\'accès' });
+  }
+
+  try {
+    const db = getDB();
+    const event = await db.get('SELECT creatorId FROM events WHERE id = ?', eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Événement non trouvé' });
+    }
+
+    if (event.creatorId !== requesterId) {
+      return res.status(403).json({ error: 'Accès interdit : vous n\'êtes pas l\'organisateur de cet événement' });
+    }
+
+    next();
+  } catch (err) {
+    console.error('Auth verification middleware error:', err);
+    res.status(500).json({ error: 'Erreur d\'autorisation' });
+  }
+}
+
 // 14. Statistiques d'un événement
-app.get('/api/admin/stats/:eventId', async (req, res) => {
+app.get('/api/admin/stats/:eventId', checkEventCreator, async (req, res) => {
   const { eventId } = req.params;
   try {
     const db = getDB();
@@ -668,7 +699,7 @@ app.get('/api/admin/stats/:eventId', async (req, res) => {
 });
 
 // 15. Toutes les photos d'un événement
-app.get('/api/admin/photos/:eventId', async (req, res) => {
+app.get('/api/admin/photos/:eventId', checkEventCreator, async (req, res) => {
   const { eventId } = req.params;
   try {
     const db = getDB();
@@ -687,7 +718,7 @@ app.get('/api/admin/photos/:eventId', async (req, res) => {
 });
 
 // 16. Tous les invités (membres) d'un événement
-app.get('/api/admin/guests/:eventId', async (req, res) => {
+app.get('/api/admin/guests/:eventId', checkEventCreator, async (req, res) => {
   const { eventId } = req.params;
   try {
     const db = getDB();
@@ -709,11 +740,22 @@ app.get('/api/admin/guests/:eventId', async (req, res) => {
 // 17. Suppression d'une photo
 app.delete('/api/admin/photos/:id', async (req, res) => {
   const { id } = req.params;
+  const requesterId = req.headers['x-user-id'];
+
+  if (!requesterId) {
+    return res.status(401).json({ error: 'Identification requise (X-User-Id)' });
+  }
+
   try {
     const db = getDB();
     const photo = await db.get('SELECT * FROM photos WHERE id = ?', id);
     if (!photo) {
       return res.status(404).json({ error: 'Photo non trouvée' });
+    }
+
+    const event = await db.get('SELECT creatorId FROM events WHERE id = ?', photo.eventId);
+    if (!event || event.creatorId !== requesterId) {
+      return res.status(403).json({ error: 'Accès interdit : vous n\'êtes pas l\'organisateur de cet événement' });
     }
 
     try {
@@ -734,7 +776,7 @@ app.delete('/api/admin/photos/:id', async (req, res) => {
 });
 
 // 18. Suppression d'un membre d'événement
-app.delete('/api/admin/events/:eventId/members/:userId', async (req, res) => {
+app.delete('/api/admin/events/:eventId/members/:userId', checkEventCreator, async (req, res) => {
   const { eventId, userId } = req.params;
   try {
     const db = getDB();
