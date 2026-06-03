@@ -573,8 +573,8 @@ app.get('/api/events/:eventId/members', async (req, res) => {
 app.get('/api/download-photo', async (req, res) => {
   const { filePath, filename } = req.query;
 
-  if (!filePath || !filename) {
-    return res.status(400).json({ error: 'filePath et filename requis' });
+  if (!filePath) {
+    return res.status(400).json({ error: 'filePath requis' });
   }
 
   try {
@@ -586,7 +586,9 @@ app.get('/api/download-photo', async (req, res) => {
     }
 
     if (existsSync(absolutePath)) {
-      res.download(absolutePath, filename);
+      // Fail-safe fallback: use the actual file name from the disk if filename is missing or 'undefined'
+      const finalName = filename && filename !== 'undefined' ? filename : path.basename(absolutePath);
+      res.download(absolutePath, finalName);
     } else {
       res.status(404).json({ error: 'Fichier non trouvé' });
     }
@@ -684,6 +686,7 @@ app.get('/api/guest-photos/:eventId/:userId', async (req, res) => {
         matchingPhotos.push({
           id: photo.id,
           path: photo.path,
+          filename: photo.filename,
           uploadedBy: photo.uploadedBy,
           uploaderName: photo.uploaderName,
           uploadedAt: photo.uploadedAt,
@@ -709,6 +712,7 @@ app.get('/api/events/:eventId/public-photos', async (req, res) => {
     const formattedPhotos = photos.map(p => ({
       id: p.id,
       path: p.path,
+      filename: p.filename,
       uploadedBy: p.uploadedBy,
       uploaderName: p.uploaderName,
       uploadedAt: p.uploadedAt
