@@ -43,6 +43,9 @@ export default function App() {
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      if (currentUser.isAnonymous && currentUser.anonymousEvent && (!activeEvent || activeEvent.id !== currentUser.anonymousEvent.id)) {
+        setActiveEvent(currentUser.anonymousEvent);
+      }
     } else {
       localStorage.removeItem('currentUser');
     }
@@ -72,7 +75,7 @@ export default function App() {
 
   // Fetch user membership status when activeEvent changes
   useEffect(() => {
-    if (activeEvent && currentUser) {
+    if (activeEvent && currentUser && !currentUser.isAnonymous) {
       fetchEventUserStatus();
     } else {
       setEventUserStatus(null);
@@ -131,7 +134,14 @@ export default function App() {
       {/* 1. Navbar: Displayed only when user is logged in & models are loaded */}
       {modelsLoaded && currentUser && (
         <nav className="navbar">
-          <div className="brand" onClick={() => { setActiveEvent(null); setConfigEvent(null); }}>
+          <div className="brand" onClick={() => {
+            if (currentUser.isAnonymous) {
+              handleLogout();
+            } else {
+              setActiveEvent(null); 
+              setConfigEvent(null);
+            }
+          }}>
             <div className="brand-logo">
               <Sparkles size={20} color="#fff" />
             </div>
@@ -140,46 +150,57 @@ export default function App() {
 
           {/* If inside an active event, display tabs for that event */}
           {activeEvent ? (
-            <div className="nav-links">
-              <button 
-                className="nav-btn"
-                onClick={() => { setActiveEvent(null); setActiveTab('gallery'); }}
-                title="Retour aux événements"
-              >
-                <ArrowLeft size={16} /> <span>Événements</span>
-              </button>
-
-              <button 
-                className={`nav-btn ${activeTab === 'gallery' ? 'active' : ''}`}
-                onClick={() => setActiveTab('gallery')}
-              >
-                <Camera size={16} /> <span>Ma Galerie</span>
-              </button>
-              
-              <button 
-                className={`nav-btn ${activeTab === 'lookup' ? 'active' : ''}`}
-                onClick={() => setActiveTab('lookup')}
-              >
-                <Search size={16} /> <span>Qui est-ce ?</span>
-              </button>
-
-              <button 
-                className={`nav-btn ${activeTab === 'contributors' ? 'active' : ''}`}
-                onClick={() => setActiveTab('contributors')}
-              >
-                <Users size={16} /> <span>Contributeurs</span>
-              </button>
-
-              {/* Organizer tab: Show only to the event creator */}
-              {activeEvent.creatorId === currentUser.id && (
-                <button 
-                  className={`nav-btn ${activeTab === 'organizer' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('organizer')}
-                >
-                  <Settings size={16} /> <span>Organisateur</span>
+            currentUser.isAnonymous ? (
+              <div className="nav-links">
+                <button className="nav-btn active">
+                  <Camera size={16} /> <span>Galerie globale</span>
                 </button>
-              )}
-            </div>
+                <button className="nav-btn" onClick={handleLogout}>
+                  <LogOut size={16} /> <span>Se connecter / S'inscrire</span>
+                </button>
+              </div>
+            ) : (
+              <div className="nav-links">
+                <button 
+                  className="nav-btn"
+                  onClick={() => { setActiveEvent(null); setActiveTab('gallery'); }}
+                  title="Retour aux événements"
+                >
+                  <ArrowLeft size={16} /> <span>Événements</span>
+                </button>
+
+                <button 
+                  className={`nav-btn ${activeTab === 'gallery' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('gallery')}
+                >
+                  <Camera size={16} /> <span>Ma Galerie</span>
+                </button>
+                
+                <button 
+                  className={`nav-btn ${activeTab === 'lookup' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('lookup')}
+                >
+                  <Search size={16} /> <span>Qui est-ce ?</span>
+                </button>
+
+                <button 
+                  className={`nav-btn ${activeTab === 'contributors' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('contributors')}
+                >
+                  <Users size={16} /> <span>Contributeurs</span>
+                </button>
+
+                {/* Organizer tab: Show only to the event creator */}
+                {activeEvent.creatorId === currentUser.id && (
+                  <button 
+                    className={`nav-btn ${activeTab === 'organizer' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('organizer')}
+                  >
+                    <Settings size={16} /> <span>Organisateur</span>
+                  </button>
+                )}
+              </div>
+            )
           ) : (
             // Default global links
             <div className="nav-links">

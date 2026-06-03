@@ -2,13 +2,16 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Upload, Sparkles, AlertTriangle } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 
+const isCameraSupported = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
 export default function JoinEventConfig({ currentUser, event, onConfigSuccess, onCancel }) {
-  const [authMethod, setAuthMethod] = useState('webcam'); // 'webcam' or 'file'
+  const [authMethod, setAuthMethod] = useState(isCameraSupported ? 'webcam' : 'file'); // 'webcam' or 'file'
   const [imageSrc, setImageSrc] = useState(null);
   const [descriptor, setDescriptor] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [webcamStatus, setWebcamStatus] = useState('unknown'); // 'unknown', 'allowed', 'denied', 'unsupported'
+  const [webcamStatus, setWebcamStatus] = useState(isCameraSupported ? 'unknown' : 'unsupported'); // 'unknown', 'allowed', 'denied', 'unsupported'
+  const [isIdentifiable, setIsIdentifiable] = useState(true);
 
   // Form fields
   const [name, setName] = useState(currentUser.username || '');
@@ -21,25 +24,23 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // Monitor webcam support and start webcam if selected
   useEffect(() => {
-    // Check HTTPS or localhost webcam availability
-    const isCameraSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-    
-    if (!isCameraSupported) {
-      setWebcamStatus('unsupported');
-      setAuthMethod('file');
-      return;
+    async function loadGlobal() {
+      try {
+        const res = await fetch(`/api/users/${currentUser.id}/profile`);
+        const data = await res.json();
+        if (data.success && data.profile) {
+          if (data.profile.name) setName(data.profile.name);
+          if (data.profile.role) setRole(data.profile.role);
+          if (data.profile.bio) setBio(data.profile.bio);
+          setIsIdentifiable(data.profile.isIdentifiable !== false);
+        }
+      } catch (err) {
+        console.error(err);
+      }
     }
-
-    if (authMethod === 'webcam' && !imageSrc) {
-      startCamera();
-    } else {
-      stopCamera();
-    }
-
-    return () => stopCamera();
-  }, [authMethod, imageSrc]);
+    loadGlobal();
+  }, [currentUser]);
 
   const startCamera = async () => {
     try {
@@ -82,6 +83,21 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
       streamRef.current = null;
     }
   };
+
+  // Monitor webcam support and start webcam if selected
+  useEffect(() => {
+    if (!isCameraSupported) {
+      return;
+    }
+
+    if (authMethod === 'webcam' && !imageSrc) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+
+    return () => stopCamera();
+  }, [authMethod, imageSrc]);
 
   const capturePhoto = () => {
     if (!videoRef.current || webcamStatus !== 'allowed') return;
@@ -175,7 +191,8 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
           bio,
           selfie: imageSrc,
           descriptor,
-          code: shareCode
+          code: shareCode,
+          isIdentifiable
         })
       });
       const data = await res.json();
@@ -355,6 +372,19 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
               value={bio}
               onChange={(e) => setBio(e.target.value)}
             ></textarea>
+          </div>
+
+          <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '1.25rem 0' }}>
+            <input 
+              type="checkbox" 
+              id="cfg-identifiable" 
+              checked={isIdentifiable}
+              onChange={(e) => setIsIdentifiable(e.target.checked)}
+              style={{ width: 'auto', cursor: 'pointer' }}
+            />
+            <label htmlFor="cfg-identifiable" style={{ marginBottom: 0, cursor: 'pointer', fontSize: '0.85rem' }}>
+              Autoriser les autres participants à m'identifier par mon visage
+            </label>
           </div>
 
           <div className="form-group">

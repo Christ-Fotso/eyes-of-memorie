@@ -12,12 +12,6 @@ export default function OrganizerPortal({ event, currentUser }) {
   // Lightbox
   const [selectedPhoto, setSelectedPhoto] = useState(null);
 
-  useEffect(() => {
-    fetchStats();
-    fetchPhotos();
-    fetchGuests();
-  }, [event]);
-
   const fetchStats = async () => {
     try {
       const res = await fetch(`/api/admin/stats/${event.id}`, {
@@ -53,6 +47,12 @@ export default function OrganizerPortal({ event, currentUser }) {
       console.error(err);
     }
   };
+
+  useEffect(() => {
+    fetchStats();
+    fetchPhotos();
+    fetchGuests();
+  }, [event]);
 
   const handleBulkFileSelect = (e) => {
     const files = Array.from(e.target.files);

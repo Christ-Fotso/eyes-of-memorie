@@ -8,6 +8,8 @@ export default function AuthScreen({ onLoginSuccess }) {
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [guestEventCode, setGuestEventCode] = useState('');
+  const [guestError, setGuestError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,6 +37,33 @@ export default function AuthScreen({ onLoginSuccess }) {
     } catch (err) {
       console.error(err);
       setErrorMsg('Erreur de connexion avec le serveur.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGuestAccess = async (e) => {
+    e.preventDefault();
+    setGuestError('');
+    setIsLoading(true);
+
+    try {
+      const res = await fetch(`/api/events/anonymous/${guestEventCode}`);
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        onLoginSuccess({
+          id: 'anonymous',
+          username: 'Visiteur Anonyme',
+          isAnonymous: true,
+          anonymousEvent: data.event
+        });
+      } else {
+        setGuestError(data.error || 'Code invalide.');
+      }
+    } catch (err) {
+      console.error(err);
+      setGuestError('Erreur de communication.');
     } finally {
       setIsLoading(false);
     }
@@ -145,6 +174,25 @@ export default function AuthScreen({ onLoginSuccess }) {
               </button>
             </span>
           )}
+        </div>
+
+        <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--glass-border)', paddingTop: '1.5rem', textAlign: 'center' }}>
+          <span style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            Ou consultez un événement en tant qu'invité :
+          </span>
+          <form onSubmit={handleGuestAccess} style={{ display: 'flex', gap: '0.5rem' }}>
+            <input 
+              type="text" 
+              className="form-control"
+              placeholder="Code de l'événement"
+              value={guestEventCode}
+              onChange={(e) => setGuestEventCode(e.target.value)}
+              style={{ textAlign: 'center', textTransform: 'uppercase', flex: 1 }}
+              required
+            />
+            <button type="submit" className="btn btn-secondary" disabled={isLoading}>Accéder</button>
+          </form>
+          {guestError && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: '0.5rem' }}>{guestError}</p>}
         </div>
       </div>
     </div>

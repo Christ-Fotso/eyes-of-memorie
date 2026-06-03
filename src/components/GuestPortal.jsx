@@ -22,6 +22,7 @@ export default function GuestPortal({ currentUser, event }) {
   const [role, setRole] = useState('');
   const [bio, setBio] = useState('');
   const [shareCode, setShareCode] = useState('');
+  const [isIdentifiable, setIsIdentifiable] = useState(true);
 
   // Promotion code states
   const [promoCode, setPromoCode] = useState('');
@@ -45,29 +46,14 @@ export default function GuestPortal({ currentUser, event }) {
     fetchPersonalPhotos();
   }, [event, currentUser]);
 
-  // Monitor webcam support and start webcam when editing/configuring face
   useEffect(() => {
-    const showConfig = member && (!member.selfiePath || member.selfiePath.includes('default.jpg') || isEditingFace);
-    if (!showConfig) {
-      stopCamera();
-      return;
+    if (member && !isEditingFace) {
+      setName(member.name || currentUser.username || '');
+      setRole(member.role || '');
+      setBio(member.bio || '');
+      setIsIdentifiable(member.isIdentifiable !== false);
     }
-
-    const isCameraSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-    if (!isCameraSupported) {
-      setWebcamStatus('unsupported');
-      setAuthMethod('file');
-      return;
-    }
-
-    if (authMethod === 'webcam' && !imageSrc) {
-      startCamera();
-    } else {
-      stopCamera();
-    }
-
-    return () => stopCamera();
-  }, [authMethod, imageSrc, member, isEditingFace]);
+  }, [member, isEditingFace]);
 
   const startCamera = async () => {
     try {
@@ -108,6 +94,30 @@ export default function GuestPortal({ currentUser, event }) {
       streamRef.current = null;
     }
   };
+
+  // Monitor webcam support and start webcam when editing/configuring face
+  useEffect(() => {
+    const showConfig = member && (!member.selfiePath || member.selfiePath.includes('default.jpg') || isEditingFace);
+    if (!showConfig) {
+      stopCamera();
+      return;
+    }
+
+    const isCameraSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    if (!isCameraSupported) {
+      setWebcamStatus('unsupported');
+      setAuthMethod('file');
+      return;
+    }
+
+    if (authMethod === 'webcam' && !imageSrc) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+
+    return () => stopCamera();
+  }, [authMethod, imageSrc, member, isEditingFace]);
 
   const capturePhoto = () => {
     if (!videoRef.current || webcamStatus !== 'allowed') return;
@@ -201,7 +211,8 @@ export default function GuestPortal({ currentUser, event }) {
           bio,
           selfie: imageSrc,
           descriptor,
-          code: shareCode
+          code: shareCode,
+          isIdentifiable
         })
       });
       const data = await res.json();
@@ -227,6 +238,7 @@ export default function GuestPortal({ currentUser, event }) {
       setName(member.name || '');
       setRole(member.role || '');
       setBio(member.bio || '');
+      setIsIdentifiable(member.isIdentifiable !== false);
       setImageSrc(member.selfiePath);
       // Wait, we keep descriptor null until they take/upload a new photo, forcing them to re-verify or keep it.
       // But actually, it's safer to let them upload a new one.
@@ -237,6 +249,7 @@ export default function GuestPortal({ currentUser, event }) {
   };
 
   const fetchMemberStatus = async () => {
+    if (currentUser.isAnonymous) return;
     try {
       const res = await fetch(`/api/events/${event.id}/members`);
       const data = await res.json();
@@ -252,13 +265,16 @@ export default function GuestPortal({ currentUser, event }) {
   const fetchPersonalPhotos = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/guest-photos/${event.id}/${currentUser.id}`);
+      const url = currentUser.isAnonymous 
+        ? `/api/events/${event.id}/public-photos`
+        : `/api/guest-photos/${event.id}/${currentUser.id}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.success) {
         setPersonalPhotos(data.photos);
       }
     } catch (err) {
-      console.error('Error fetching personal photos:', err);
+      console.error('Error fetching photos:', err);
     } finally {
       setIsLoading(false);
     }
@@ -289,6 +305,7 @@ export default function GuestPortal({ currentUser, event }) {
         setPromoError(data.error || 'Code invalide.');
       }
     } catch (err) {
+      console.error(err);
       setPromoError('Erreur lors de la promotion en contributeur.');
     }
   };
@@ -493,6 +510,19 @@ export default function GuestPortal({ currentUser, event }) {
               ></textarea>
             </div>
 
+            <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '1.25rem 0' }}>
+              <input 
+                type="checkbox" 
+                id="guest-identifiable" 
+                checked={isIdentifiable}
+                onChange={(e) => setIsIdentifiable(e.target.checked)}
+                style={{ width: 'auto', cursor: 'pointer' }}
+              />
+              <label htmlFor="guest-identifiable" style={{ marginBottom: 0, cursor: 'pointer', fontSize: '0.85rem' }}>
+                Autoriser les autres participants à m'identifier par mon visage
+              </label>
+            </div>
+
             {configError && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginBottom: '1rem', textAlign: 'center' }}>{configError}</p>}
 
             <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
@@ -513,6 +543,21 @@ export default function GuestPortal({ currentUser, event }) {
           
           {/* Sidebar */}
           <div style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+            
+            {currentUser.isAnonymous && (
+              <div className="glass-card profile-card" style={{ textAlign: 'center', padding: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div className="brand-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', margin: '0 auto 1rem auto', background: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Sparkles size={24} color="#fff" />
+                </div>
+                <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Reconnaissance Faciale</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
+                  Vous visualisez toutes les photos de l'événement. Pour ne voir que les photos où vous apparaissez, vous pouvez enregistrer votre visage.
+                </p>
+                <button className="btn w-full" onClick={onLogout} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                  <Camera size={16} /> <span>Configurer mon visage</span>
+                </button>
+              </div>
+            )}
             
             {/* Member Profile card with edit button */}
             {member && (
@@ -645,21 +690,25 @@ export default function GuestPortal({ currentUser, event }) {
           <div style={{ gridColumn: 'span 8' }}>
             <div className="glass-card">
               <div className="gallery-header">
-                <h2>Photos de vous ({personalPhotos.length})</h2>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Reconnaissance faciale instantanée</span>
+                <h2>{currentUser.isAnonymous ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  {currentUser.isAnonymous ? "Galerie globale de l'album" : "Reconnaissance faciale instantanée"}
+                </span>
               </div>
 
               {isLoading ? (
                 <div className="ai-status-bar">
                   <div className="loader-spinner"></div>
-                  <span>Calcul des visages correspondants...</span>
+                  <span>{currentUser.isAnonymous ? "Chargement des photos..." : "Calcul des visages correspondants..."}</span>
                 </div>
               ) : personalPhotos.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '4rem 2rem', color: 'var(--text-muted)' }}>
                   <ImageIcon size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
                   <h3>Aucune photo trouvée</h3>
                   <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                    Vous n'avez pas encore été identifié sur les photos de cet événement. L'organisateur ou les contributeurs n'ont peut-être pas encore importé de clichés.
+                    {currentUser.isAnonymous 
+                      ? "Aucune photo n'a été ajoutée à cet événement pour le moment."
+                      : "Vous n'avez pas encore été identifié sur les photos de cet événement. L'organisateur ou les contributeurs n'ont peut-être pas encore importé de clichés."}
                   </p>
                 </div>
               ) : (

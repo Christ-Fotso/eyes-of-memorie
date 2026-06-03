@@ -23,7 +23,7 @@ export function hashPassword(password) {
 
 // Verify password with fallback for plain-text
 export function verifyPassword(password, storedPassword) {
-  if (!storedPassword) return false;
+  if (typeof password !== 'string' || !storedPassword) return false;
   if (!storedPassword.includes(':')) {
     // Fallback for plain-text passwords
     return password === storedPassword;
@@ -49,7 +49,13 @@ export async function initDB() {
       id TEXT PRIMARY KEY,
       username TEXT UNIQUE NOT NULL,
       email TEXT,
-      password TEXT NOT NULL
+      password TEXT NOT NULL,
+      name TEXT,
+      role TEXT,
+      bio TEXT,
+      descriptor TEXT,
+      selfiePath TEXT,
+      isIdentifiable INTEGER NOT NULL DEFAULT 1
     );
 
     CREATE TABLE IF NOT EXISTS events (
@@ -72,6 +78,7 @@ export async function initDB() {
       isContributor INTEGER NOT NULL DEFAULT 0,
       descriptor TEXT, -- Array of 128 floats stored as JSON string
       selfiePath TEXT,
+      isIdentifiable INTEGER NOT NULL DEFAULT 1,
       PRIMARY KEY (eventId, userId),
       FOREIGN KEY (eventId) REFERENCES events (id) ON DELETE CASCADE,
       FOREIGN KEY (userId) REFERENCES users (id) ON DELETE CASCADE
@@ -89,6 +96,50 @@ export async function initDB() {
       FOREIGN KEY (eventId) REFERENCES events (id) ON DELETE CASCADE
     );
   `);
+
+  // Migration for existing users table
+  try {
+    const columns = await db.all("PRAGMA table_info(users)");
+    const columnNames = columns.map(c => c.name);
+    if (!columnNames.includes('name')) {
+      await db.run("ALTER TABLE users ADD COLUMN name TEXT");
+      console.log('Added column "name" to users table');
+    }
+    if (!columnNames.includes('role')) {
+      await db.run("ALTER TABLE users ADD COLUMN role TEXT");
+      console.log('Added column "role" to users table');
+    }
+    if (!columnNames.includes('bio')) {
+      await db.run("ALTER TABLE users ADD COLUMN bio TEXT");
+      console.log('Added column "bio" to users table');
+    }
+    if (!columnNames.includes('descriptor')) {
+      await db.run("ALTER TABLE users ADD COLUMN descriptor TEXT");
+      console.log('Added column "descriptor" to users table');
+    }
+    if (!columnNames.includes('selfiePath')) {
+      await db.run("ALTER TABLE users ADD COLUMN selfiePath TEXT");
+      console.log('Added column "selfiePath" to users table');
+    }
+    if (!columnNames.includes('isIdentifiable')) {
+      await db.run("ALTER TABLE users ADD COLUMN isIdentifiable INTEGER NOT NULL DEFAULT 1");
+      console.log('Added column "isIdentifiable" to users table');
+    }
+  } catch (migErr) {
+    console.error('Error running migrations on users table:', migErr);
+  }
+
+  // Migration for existing event_members table
+  try {
+    const columns = await db.all("PRAGMA table_info(event_members)");
+    const columnNames = columns.map(c => c.name);
+    if (!columnNames.includes('isIdentifiable')) {
+      await db.run("ALTER TABLE event_members ADD COLUMN isIdentifiable INTEGER NOT NULL DEFAULT 1");
+      console.log('Added column "isIdentifiable" to event_members table');
+    }
+  } catch (migErr) {
+    console.error('Error running migrations on event_members table:', migErr);
+  }
 
   console.log('SQLite database initialized successfully.');
 
