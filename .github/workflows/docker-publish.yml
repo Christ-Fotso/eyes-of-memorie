@@ -9,7 +9,7 @@ env:
   IMAGE_NAME: eyes-of-memorie
 
 jobs:
-  build-and-push:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -30,6 +30,14 @@ jobs:
 
       - name: Verify frontend build
         run: npm run build
+
+  build-and-push:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
@@ -78,7 +86,15 @@ jobs:
             # Pull the latest image
             docker pull ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
             
-            # Stop and remove the old container
+            # Find and stop any container currently using port 5000 to prevent allocation conflicts
+            CONTAINER_USING_PORT=$(docker ps -q --filter "publish=5000")
+            if [ ! -z "$CONTAINER_USING_PORT" ]; then
+              echo "Stopping container using port 5000 (ID: $CONTAINER_USING_PORT)..."
+              docker stop $CONTAINER_USING_PORT || true
+              docker rm $CONTAINER_USING_PORT || true
+            fi
+            
+            # Stop and remove the old container named eyes-of-memorie
             docker stop eyes-of-memorie || true
             docker rm eyes-of-memorie || true
             
