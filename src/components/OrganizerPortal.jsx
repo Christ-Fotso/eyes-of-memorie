@@ -195,10 +195,10 @@ export default function OrganizerPortal({ event, currentUser }) {
       </div>
 
       {/* Main Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '2rem' }}>
+      <div className="layout-grid">
         
         {/* Left Side: Upload & Code */}
-        <div style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+        <div className="sidebar-col">
           
           {/* Upload Zone */}
           <div className="glass-card">
@@ -289,7 +289,7 @@ export default function OrganizerPortal({ event, currentUser }) {
         </div>
 
         {/* Right Side: Event Library */}
-        <div style={{ gridColumn: 'span 8' }}>
+        <div className="main-col">
           <div className="glass-card">
             <div className="gallery-header">
               <h2>Bibliothèque Générale ({photos.length} photos)</h2>

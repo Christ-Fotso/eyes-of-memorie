@@ -204,7 +204,7 @@ export default function App() {
           ) : (
             // Default global links
             <div className="nav-links">
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', alignSelf: 'center', marginRight: '1rem' }}>
+              <span className="navbar-username">
                 Utilisateur : <strong>{currentUser.username}</strong>
               </span>
               <button className="nav-btn" onClick={handleLogout}>

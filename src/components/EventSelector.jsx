@@ -357,7 +357,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
           </h1>
           <p style={{ color: 'var(--text-muted)' }}>Créez ou rejoignez un événement pour retrouver toutes vos photos.</p>
         </div>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div className="dashboard-actions">
           <button className="btn btn-secondary" onClick={() => setShowProfileModal(true)}>
             <User size={16} /> Mon Profil Face ID
           </button>

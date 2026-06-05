@@ -539,10 +539,10 @@ export default function GuestPortal({ currentUser, event }) {
         </div>
       ) : (
         /* Regular Dashboard View */
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '2rem' }}>
+        <div className="layout-grid">
           
           {/* Sidebar */}
-          <div style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          <div className="sidebar-col">
             
             {currentUser.isAnonymous && (
               <div className="glass-card profile-card" style={{ textAlign: 'center', padding: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -687,7 +687,7 @@ export default function GuestPortal({ currentUser, event }) {
           </div>
 
           {/* Main Column: Personalized Gallery */}
-          <div style={{ gridColumn: 'span 8' }}>
+          <div className="main-col">
             <div className="glass-card">
               <div className="gallery-header">
                 <h2>{currentUser.isAnonymous ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>

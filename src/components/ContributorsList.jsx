@@ -126,9 +126,9 @@ export default function ContributorsList({ event }) {
             <ArrowLeft size={14} /> Retour à la liste
           </button>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '2rem' }}>
+          <div className="layout-grid">
             {/* Sidebar */}
-            <div style={{ gridColumn: 'span 4' }}>
+            <div className="sidebar-col">
               <div className="glass-card profile-card">
                 <img src={selectedContributor.selfiePath} alt={selectedContributor.name} className="profile-avatar" style={{ borderColor: 'var(--color-secondary)' }} />
                 <div>
@@ -144,7 +144,7 @@ export default function ContributorsList({ event }) {
             </div>
 
             {/* Gallery Grid */}
-            <div style={{ gridColumn: 'span 8' }}>
+            <div className="main-col">
               <div className="glass-card">
                 <div className="gallery-header">
                   <h2>Photos de {selectedContributor.name} ({contributorPhotos.length})</h2>
