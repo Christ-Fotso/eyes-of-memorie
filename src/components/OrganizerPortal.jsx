@@ -221,15 +221,16 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
     <div className="organizer-portal-container animate-fade-in" style={{ marginTop: '1rem' }}>
       
       {/* Header and Stats */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+      <div className="organizer-header">
         <div>
-          <h2 style={{ fontSize: '1.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Settings className="text-cyan" /> Console de gestion
+          <h2 className="organizer-title">
+            <Settings size={20} className="text-cyan" /> Paramètres
           </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Configurez le partage, uploadez en masse et gérez la bibliothèque.</p>
+          <p className="organizer-subtitle">Photos, membres et configuration</p>
         </div>
-        <button className="btn btn-secondary" onClick={() => { fetchStats(); fetchPhotos(); fetchGuests(); }}>
-          <RefreshCw size={14} /> Actualiser
+        <button className="btn btn-secondary btn-sm" onClick={() => { fetchStats(); fetchPhotos(); fetchGuests(); }}>
+          <RefreshCw size={14} />
+          <span className="refresh-btn-text"> Actualiser</span>
         </button>
       </div>
 

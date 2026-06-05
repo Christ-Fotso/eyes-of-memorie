@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield } from 'lucide-react';
+import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link } from 'lucide-react';
 import { useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
@@ -53,6 +53,7 @@ export default function App() {
   // Invitation Link States & Effects
   const [inviteCode, setInviteCode] = useState(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -100,9 +101,28 @@ export default function App() {
   const handleCopyInviteLink = () => {
     if (!activeEvent) return;
     const inviteUrl = `${window.location.origin}?invite=${activeEvent.code}`;
-    navigator.clipboard.writeText(inviteUrl);
-    setCopiedInvite(true);
-    setTimeout(() => setCopiedInvite(false), 2000);
+    navigator.clipboard.writeText(inviteUrl).then(() => {
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2500);
+    });
+  };
+
+  const handleNativeShare = async () => {
+    if (!activeEvent) return;
+    const inviteUrl = `${window.location.origin}?invite=${activeEvent.code}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Rejoins la galerie : ${activeEvent.name}`,
+          text: `Tu es invité(e) à rejoindre la galerie photo "${activeEvent.name}" sur Eyes of Memorie !`,
+          url: inviteUrl,
+        });
+      } catch (err) {
+        if (err.name !== 'AbortError') console.error('Share error:', err);
+      }
+    } else {
+      handleCopyInviteLink();
+    }
   };
 
   // Dynamic SEO metadata updates (dynamic title & description updates for SPA routing)
@@ -483,54 +503,66 @@ export default function App() {
           />
         ) : (
           /* Active Event Workspace */
-          <div className="animate-fade-in">
+          <div className="animate-fade-in event-workspace">
             {/* Short Event Header Banner */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div className="brand-logo" style={{ width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0 }}>
+            <div className="event-header-banner">
+              <div className="event-header-info">
+                <div className="event-icon-badge">
                   {getEventIcon(activeEvent.type)}
                 </div>
                 <div>
-                  <h2 style={{ fontSize: '1.35rem', margin: 0 }}>{activeEvent.name}</h2>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Le {new Date(activeEvent.date).toLocaleDateString()} • Code de ralliement : <strong>{activeEvent.code}</strong>
+                  <h2 className="event-header-title">{activeEvent.name}</h2>
+                  <p className="event-header-meta">
+                    {new Date(activeEvent.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    <span className="event-code-badge">#{activeEvent.code}</span>
                   </p>
                 </div>
               </div>
 
-              {/* Invitation Link Button */}
-              {activeEvent && (activeEvent.creatorId === currentUser?.id || (eventUserStatus && eventUserStatus.isContributor)) && (
+              {/* Share button - accessible to ALL event members */}
+              {activeEvent && currentUser && (
                 <button 
-                  onClick={handleCopyInviteLink}
-                  className="btn btn-secondary animate-fade-in"
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '0.5rem', 
-                    padding: '0.5rem 1rem', 
-                    fontSize: '0.8rem',
-                    background: copiedInvite ? 'var(--color-success)' : 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: 600,
-                    transition: 'var(--transition-smooth)'
-                  }}
+                  onClick={() => setShowShareModal(true)}
+                  className="btn-share-event"
+                  title="Inviter des amis"
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    {copiedInvite ? (
-                      <polyline points="20 6 9 17 4 12" />
-                    ) : (
-                      <>
-                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                      </>
-                    )}
-                  </svg>
-                  <span>{copiedInvite ? 'Lien copié !' : 'Inviter des amis'}</span>
+                  <Share2 size={15} />
+                  <span className="btn-share-text">Inviter</span>
                 </button>
               )}
             </div>
+
+            {/* Desktop Tab Navigation (hidden on mobile - uses bottom nav instead) */}
+            {!currentUser.isAnonymous && (
+              <div className="desktop-tab-nav">
+                <button
+                  className={`tab-btn ${activeTab === 'gallery' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('gallery')}
+                >
+                  <Camera size={16} /> Ma Galerie
+                </button>
+                <button
+                  className={`tab-btn ${activeTab === 'lookup' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('lookup')}
+                >
+                  <Search size={16} /> Qui est-ce ?
+                </button>
+                <button
+                  className={`tab-btn ${activeTab === 'contributors' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('contributors')}
+                >
+                  <Users size={16} /> Contributeurs
+                </button>
+                {activeEvent.creatorId === currentUser.id && (
+                  <button
+                    className={`tab-btn ${activeTab === 'organizer' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('organizer')}
+                  >
+                    <Settings size={16} /> Paramètres
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Render Workspace Tab */}
             {activeTab === 'gallery' && (
@@ -549,6 +581,112 @@ export default function App() {
             {activeTab === 'organizer' && activeEvent.creatorId === currentUser.id && (
               <OrganizerPortal event={activeEvent} currentUser={currentUser} onUpdateEvent={setActiveEvent} />
             )}
+
+            {/* Mobile Bottom Navigation Bar */}
+            {!currentUser.isAnonymous && (
+              <nav className="mobile-bottom-nav">
+                <button
+                  className={`mobile-nav-item ${activeTab === 'gallery' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('gallery')}
+                >
+                  <Camera size={20} />
+                  <span>Galerie</span>
+                </button>
+                <button
+                  className={`mobile-nav-item ${activeTab === 'lookup' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('lookup')}
+                >
+                  <Search size={20} />
+                  <span>Recherche</span>
+                </button>
+                <button
+                  className="mobile-nav-item mobile-share-btn"
+                  onClick={() => setShowShareModal(true)}
+                >
+                  <Share2 size={22} />
+                  <span>Partager</span>
+                </button>
+                <button
+                  className={`mobile-nav-item ${activeTab === 'contributors' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('contributors')}
+                >
+                  <Users size={20} />
+                  <span>Membres</span>
+                </button>
+                {activeEvent.creatorId === currentUser.id ? (
+                  <button
+                    className={`mobile-nav-item ${activeTab === 'organizer' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('organizer')}
+                  >
+                    <Settings size={20} />
+                    <span>Gérer</span>
+                  </button>
+                ) : (
+                  <button
+                    className="mobile-nav-item"
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={20} />
+                    <span>Quitter</span>
+                  </button>
+                )}
+              </nav>
+            )}
+          </div>
+        )}
+
+        {/* Share Modal */}
+        {showShareModal && activeEvent && (
+          <div className="share-modal-overlay" onClick={() => setShowShareModal(false)}>
+            <div className="share-modal" onClick={e => e.stopPropagation()}>
+              <div className="share-modal-header">
+                <div>
+                  <h3>Partager l'événement</h3>
+                  <p>{activeEvent.name}</p>
+                </div>
+                <button className="share-modal-close" onClick={() => setShowShareModal(false)}>
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="share-modal-body">
+                {/* Event Code */}
+                <div className="share-info-box">
+                  <div className="share-info-label">Code de l'événement</div>
+                  <div className="share-code-display">{activeEvent.code}</div>
+                  <p className="share-info-hint">Partagez ce code pour que vos amis rejoignent l'événement</p>
+                </div>
+
+                {/* Invite Link */}
+                <div className="share-link-box">
+                  <div className="share-link-url">
+                    <Link size={14} />
+                    <span>{`${window.location.origin}?invite=${activeEvent.code}`}</span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="share-actions">
+                  <button
+                    className={`share-action-btn ${copiedInvite ? 'copied' : ''}`}
+                    onClick={handleCopyInviteLink}
+                  >
+                    {copiedInvite ? <Check size={18} /> : <Copy size={18} />}
+                    <span>{copiedInvite ? 'Copié !' : 'Copier le lien'}</span>
+                  </button>
+
+                  {typeof navigator.share === 'function' && (
+                    <button
+                      className="share-action-btn share-native"
+                      onClick={handleNativeShare}
+                    >
+                      <Share2 size={18} />
+                      <span>Partager via...</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </main>
