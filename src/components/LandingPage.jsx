@@ -1,111 +1,85 @@
 import React from 'react';
-import { Sparkles, Camera, Users, Shield, ArrowRight, Heart, Gift, GlassWater, ChevronRight } from 'lucide-react';
+import { Sparkles, Camera, Users, Shield, ArrowRight, Heart, Gift, GlassWater, ChevronRight, User } from 'lucide-react';
 
 export default function LandingPage({ onStart, onLoginClick }) {
   return (
     <div className="landing-container animate-fade-in" style={{ color: 'var(--text-main)', paddingBottom: '4rem' }}>
       
       {/* Header / Top Navigation */}
-      <header style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '1.5rem 2rem',
-        borderBottom: '1px solid var(--glass-border)',
-        backdropFilter: 'blur(10px)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        background: 'rgba(7, 5, 15, 0.7)'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}>
-          <div className="brand-logo" style={{ width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <header className="landing-header">
+        <div className="brand" onClick={onStart}>
+          <div className="brand-logo" style={{ overflow: 'hidden' }}>
             <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
-          <span className="brand-name" style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '0.5px' }}>Eyes of Memorie</span>
+          <span className="brand-name">Eyes of Memorie</span>
         </div>
         
-        <nav style={{ display: 'flex', gap: '2rem', alignItems: 'center' }} className="landing-nav">
-          <a href="#features" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 500 }} className="hover-text-white">Fonctionnalités</a>
-          <a href="#about" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 500 }} className="hover-text-white">À propos</a>
+        <nav className="landing-nav">
+          <a href="#about" className="landing-nav-link">À propos</a>
           <button 
             onClick={onLoginClick} 
-            className="btn btn-secondary" 
-            style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem' }}
+            className="btn btn-secondary landing-login-btn"
           >
-            Se connecter
+            <User size={16} />
+            <span className="login-btn-text">Se connecter</span>
           </button>
         </nav>
       </header>
 
       {/* Hero Section */}
-      <section style={{
-        textAlign: 'center',
-        padding: '5rem 1.5rem 4rem 1.5rem',
-        position: 'relative',
-        overflow: 'hidden',
-        maxWidth: '800px',
-        margin: '0 auto'
-      }}>
-        <div style={{
-          position: 'absolute',
-          top: '20%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: '300px',
-          height: '300px',
-          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 70%)',
-          filter: 'blur(40px)',
-          zIndex: -1
-        }}></div>
-
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          background: 'rgba(139, 92, 246, 0.1)',
-          border: '1px solid rgba(139, 92, 246, 0.2)',
-          borderRadius: '30px',
-          padding: '0.4rem 1rem',
-          fontSize: '0.8rem',
-          fontWeight: 600,
-          color: '#c084fc',
-          marginBottom: '2rem'
-        }}>
-          <Sparkles size={14} /> Reconnaissance Faciale IA Locale
+      <section className="hero-wrapper">
+        <div className="hero-text-content">
+          <h1 className="hero-title">
+            Chaque visage raconte une histoire.<br />
+            Retrouvez vos souvenirs en un regard.
+          </h1>
+          <p className="hero-description">
+            Eyes of Memorie est une galerie photo collaborative intelligente. Rejoignez un événement, partagez vos clichés et laissez notre IA locale retrouver instantanément toutes les photos où vous apparaissez.
+          </p>
+          <div className="hero-actions">
+            <button onClick={onStart} className="btn" style={{ padding: '0.9rem 2rem', fontSize: '1rem', boxShadow: '0 4px 20px rgba(139, 92, 246, 0.4)' }}>
+              Commencer maintenant <ArrowRight size={18} />
+            </button>
+            <a href="#about" className="btn btn-secondary" style={{ padding: '0.9rem 2rem', fontSize: '1rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+              Découvrir
+            </a>
+          </div>
         </div>
 
-        <h1 style={{
-          fontSize: 'clamp(2.25rem, 6vw, 3.5rem)',
-          fontWeight: 800,
-          lineHeight: 1.15,
-          letterSpacing: '-1px',
-          marginBottom: '1.5rem',
-          background: 'linear-gradient(135deg, #fff 30%, var(--text-muted) 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent'
-        }}>
-          Chaque visage raconte une histoire.<br />
-          Retrouvez vos souvenirs en un regard.
-        </h1>
-
-        <p style={{
-          color: 'var(--text-muted)',
-          fontSize: 'clamp(1rem, 2.5vw, 1.2rem)',
-          lineHeight: 1.6,
-          maxWidth: '600px',
-          margin: '0 auto 2.5rem auto'
-        }}>
-          Eyes of Memorie est une galerie photo collaborative intelligente. Rejoignez un événement, partagez vos clichés et laissez notre IA locale retrouver instantanément toutes les photos où vous apparaissez.
-        </p>
-
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button onClick={onStart} className="btn" style={{ padding: '0.9rem 2rem', fontSize: '1rem', boxShadow: '0 4px 20px rgba(139, 92, 246, 0.4)' }}>
-            Commencer maintenant <ArrowRight size={18} />
-          </button>
-          <a href="#features" className="btn btn-secondary" style={{ padding: '0.9rem 2rem', fontSize: '1rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-            Découvrir
-          </a>
+        <div className="hero-mockup-content">
+          <div style={{
+            position: 'absolute',
+            width: '280px',
+            height: '280px',
+            background: 'radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%)',
+            filter: 'blur(30px)',
+            zIndex: -1
+          }}></div>
+          
+          <div className="mockup-container">
+            <div className="mockup-screen">
+              <div className="mockup-camera-view">
+                <div className="mockup-scan-line"></div>
+                <div className="mockup-face-frame">
+                  <div className="mockup-scan-target">👤</div>
+                </div>
+                <div className="mockup-detected-badge">
+                  <span>✨ Reconnaissance en cours...</span>
+                </div>
+              </div>
+              <div className="mockup-gallery-view">
+                <div className="mockup-gallery-title">Photos Identifiées</div>
+                <div className="mockup-gallery-grid">
+                  <div className="mockup-gallery-item matched"></div>
+                  <div className="mockup-gallery-item matched"></div>
+                  <div className="mockup-gallery-item"></div>
+                  <div className="mockup-gallery-item matched"></div>
+                  <div className="mockup-gallery-item"></div>
+                  <div className="mockup-gallery-item matched"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -225,6 +199,24 @@ export default function LandingPage({ onStart, onLoginClick }) {
           </p>
         </div>
       </section>
+
+      {/* Privacy & Technology Note (Moved from Hero to the End) */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: '2rem', marginBottom: '1rem' }}>
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          background: 'rgba(139, 92, 246, 0.1)',
+          border: '1px solid rgba(139, 92, 246, 0.2)',
+          borderRadius: '30px',
+          padding: '0.5rem 1.25rem',
+          fontSize: '0.85rem',
+          fontWeight: 600,
+          color: '#c084fc'
+        }}>
+          <Sparkles size={16} /> Reconnaissance Faciale IA 100% Locale
+        </div>
+      </div>
 
       {/* CTA Section */}
       <section style={{

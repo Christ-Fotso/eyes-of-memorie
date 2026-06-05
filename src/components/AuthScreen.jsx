@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Sparkles, Mail, Lock, User, LogIn, UserPlus, ArrowLeft } from 'lucide-react';
-import { useClerk } from '@clerk/clerk-react';
+import { useSignIn } from '@clerk/clerk-react';
 
 export default function AuthScreen({ onLoginSuccess, onBack }) {
-  const clerk = useClerk();
+  const { signIn, isLoaded: isSignInLoaded } = useSignIn();
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -14,9 +14,13 @@ export default function AuthScreen({ onLoginSuccess, onBack }) {
   const [guestError, setGuestError] = useState('');
 
   const handleGoogleSignIn = () => {
+    if (!isSignInLoaded) {
+      console.warn("[OAuth] Clerk signIn is not loaded yet.");
+      return;
+    }
     console.log("[OAuth] Triggering Google Sign-In redirect via Clerk...");
     try {
-      clerk.authenticateWithRedirect({
+      signIn.authenticateWithRedirect({
         strategy: 'oauth_google',
         redirectUrl: window.location.origin,
         redirectUrlComplete: window.location.origin
@@ -27,9 +31,13 @@ export default function AuthScreen({ onLoginSuccess, onBack }) {
   };
 
   const handleAppleSignIn = () => {
+    if (!isSignInLoaded) {
+      console.warn("[OAuth] Clerk signIn is not loaded yet.");
+      return;
+    }
     console.log("[OAuth] Triggering Apple Sign-In redirect via Clerk...");
     try {
-      clerk.authenticateWithRedirect({
+      signIn.authenticateWithRedirect({
         strategy: 'oauth_apple',
         redirectUrl: window.location.origin,
         redirectUrlComplete: window.location.origin
