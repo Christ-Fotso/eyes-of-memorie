@@ -79,30 +79,27 @@ jobs:
             # Create persistent storage directories on host if they do not exist
             sudo mkdir -p /var/lib/eyes-of-memorie/uploads
             sudo touch /var/lib/eyes-of-memorie/database.db
+            sudo chmod -R 777 /var/lib/eyes-of-memorie
             
             # Login to Docker Hub
             echo "${{ secrets.DOCKER_HUB_TOKEN }}" | docker login -u "${{ env.DOCKER_USER }}" --password-stdin
             
-            # Pull the latest image
-            docker pull ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
+            # Navigate to the compose deployment directory on VPS
+            cd ~/eyes-of-memorie
             
-            # Find and stop any container currently using port 5000 to prevent allocation conflicts
+            # Stop any conflicting container on port 5000 that is not part of this docker-compose setup
             CONTAINER_USING_PORT=$(docker ps -q --filter "publish=5000")
             if [ ! -z "$CONTAINER_USING_PORT" ]; then
-              echo "Stopping container using port 5000 (ID: $CONTAINER_USING_PORT)..."
-              docker stop $CONTAINER_USING_PORT || true
-              docker rm $CONTAINER_USING_PORT || true
+              COMPOSE_CONTAINER=$(docker compose ps -q 2>/dev/null)
+              if [ "$CONTAINER_USING_PORT" != "$COMPOSE_CONTAINER" ]; then
+                echo "Stopping conflicting container on port 5000 (ID: $CONTAINER_USING_PORT)..."
+                docker stop $CONTAINER_USING_PORT || true
+                docker rm $CONTAINER_USING_PORT || true
+              fi
             fi
             
-            # Stop and remove the old container named eyes-of-memorie
-            docker stop eyes-of-memorie || true
-            docker rm eyes-of-memorie || true
+            # Pull the latest image defined in docker-compose.yml
+            docker compose pull
             
-            # Run the new container with volume mounts for persistence
-            docker run -d \
-              --name eyes-of-memorie \
-              --restart unless-stopped \
-              -p 5000:5000 \
-              -v /var/lib/eyes-of-memorie/database.db:/app/server/database.db \
-              -v /var/lib/eyes-of-memorie/uploads:/app/server/uploads \
-              ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
+            # Deploy using Docker Compose
+            docker compose up -d
