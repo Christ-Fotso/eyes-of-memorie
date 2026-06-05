@@ -1,18 +1,170 @@
 import React from 'react';
 import { Sparkles, Camera, Users, Shield, ArrowRight, Heart, Gift, GlassWater, User } from 'lucide-react';
 
+/* ─────────────────────────────────────────────
+   Mockup compact — fond brun-charbon chaud,
+   zéro violet, hauteur et largeur divisées par 2
+   ───────────────────────────────────────────── */
+function CompactMockup() {
+  return (
+    <div style={{
+      width: 110,
+      minWidth: 110,
+      aspectRatio: '9/18',
+      background: '#1c1810',
+      borderRadius: 24,
+      padding: 5,
+      boxShadow: '0 12px 32px rgba(0,0,0,0.18), 0 0 0 1px rgba(201,162,39,0.1)',
+      border: '1px solid rgba(201,162,39,0.12)',
+      flexShrink: 0,
+      overflow: 'hidden',
+    }}>
+      {/* Inner screen */}
+      <div style={{
+        background: '#221d12',
+        borderRadius: 20,
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+      }}>
+
+        {/* Camera / scan zone — 55% height */}
+        <div style={{
+          flex: '0 0 55%',
+          background: 'linear-gradient(to bottom, #2a2210, #1a1508)',
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+        }}>
+          {/* Scan line */}
+          <div style={{
+            position: 'absolute',
+            left: 0,
+            width: '100%',
+            height: 2,
+            background: 'linear-gradient(to right, transparent, #c9a227, transparent)',
+            boxShadow: '0 0 8px #c9a227',
+            animation: 'scanDown 3s infinite linear',
+          }} />
+
+          {/* Face oval */}
+          <div style={{
+            width: 44,
+            height: 54,
+            border: '1.5px dashed rgba(255,255,255,0.18)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+          }}>
+            <div style={{
+              position: 'absolute',
+              inset: -6,
+              border: '1px solid rgba(201,162,39,0.28)',
+              borderRadius: '50%',
+              animation: 'pulseFrame 2s infinite alternate',
+            }} />
+            <span style={{ fontSize: 20, filter: 'drop-shadow(0 0 6px rgba(201,162,39,0.4))' }}>👤</span>
+          </div>
+
+          {/* Detected badge */}
+          <div style={{
+            position: 'absolute',
+            bottom: 6,
+            background: 'rgba(5,150,105,0.92)',
+            color: '#fff',
+            fontSize: 8,
+            fontWeight: 700,
+            padding: '2px 8px',
+            borderRadius: 8,
+            letterSpacing: '0.02em',
+          }}>
+            ✨ Scan…
+          </div>
+        </div>
+
+        {/* Gallery zone */}
+        <div style={{
+          flex: 1,
+          padding: '6px 5px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 4,
+        }}>
+          <div style={{
+            fontSize: 6,
+            fontWeight: 700,
+            color: 'rgba(201,162,39,0.6)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+          }}>
+            Photos identifiées
+          </div>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3,1fr)',
+            gap: 3,
+          }}>
+            {[true, true, false, true, false, true].map((matched, i) => (
+              <div key={i} style={{
+                aspectRatio: '1',
+                borderRadius: 4,
+                background: matched
+                  ? 'linear-gradient(135deg, rgba(201,162,39,0.18), rgba(180,140,30,0.1))'
+                  : 'rgba(255,255,255,0.04)',
+                border: matched
+                  ? '1px solid rgba(201,162,39,0.3)'
+                  : '1px solid rgba(255,255,255,0.04)',
+                position: 'relative',
+                overflow: 'hidden',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+                <span style={{ fontSize: 8, opacity: 0.3 }}>👤</span>
+                {matched && (
+                  <div style={{
+                    position: 'absolute',
+                    top: 1,
+                    right: 1,
+                    width: 8,
+                    height: 8,
+                    background: '#059669',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 5,
+                    color: '#fff',
+                    fontWeight: 'bold',
+                  }}>✓</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LandingPage({ onStart, onLoginClick }) {
   return (
     <div className="landing-container">
 
-      {/* ── Animated background blobs (subtle, CSS-only) ── */}
+      {/* Blobs subtils */}
       <div className="landing-blobs" aria-hidden="true">
         <div className="blob blob-1" />
         <div className="blob blob-2" />
         <div className="blob blob-3" />
       </div>
 
-      {/* ── Sticky Navbar ── */}
+      {/* ── Navbar ── */}
       <header className="landing-header">
         <div className="brand" onClick={onStart} role="button" tabIndex={0}>
           <div className="brand-logo" style={{ overflow: 'hidden' }}>
@@ -20,37 +172,37 @@ export default function LandingPage({ onStart, onLoginClick }) {
           </div>
           <span className="brand-name">Eyes of Memorie</span>
         </div>
-
         <nav className="landing-nav">
           <a href="#about" className="landing-nav-link">À propos</a>
           <button onClick={onLoginClick} className="btn btn-secondary landing-login-btn" id="landing-login-btn">
-            <User size={15} />
+            <User size={14} />
             <span className="login-btn-text">Se connecter</span>
           </button>
         </nav>
       </header>
 
-      {/* ── Hero Section ── */}
+      {/* ── Hero : texte à gauche, mockup compact à droite ── */}
       <section className="hero-wrapper">
-        {/* Left: Text */}
+
         <div className="hero-text-content">
           <div className="hero-badge">
-            <Sparkles size={12} />
+            <Sparkles size={11} />
             Reconnaissance IA 100&nbsp;% locale
           </div>
 
           <h1 className="hero-title">
-            Retrouvez vos photos en un seul regard.
+            Retrouvez vos photos<br />
+            en un seul regard.
           </h1>
 
           <p className="hero-description">
-            Galerie photo collaborative intelligente pour vos événements.
-            Partagez, contribuez, et retrouvez instantanément chaque cliché où vous apparaissez.
+            Plus besoin de s'échanger des photos.<br />
+            Notre IA retrouve <strong>uniquement les clichés où vous apparaissez</strong> — en quelques secondes, directement dans votre navigateur.
           </p>
 
           <div className="hero-actions">
             <button onClick={onStart} className="hero-btn-primary" id="hero-cta-primary">
-              Commencer <ArrowRight size={15} />
+              Commencer <ArrowRight size={14} />
             </button>
             <a href="#about" className="hero-btn-outline" id="hero-cta-discover">
               Découvrir
@@ -58,54 +210,22 @@ export default function LandingPage({ onStart, onLoginClick }) {
           </div>
         </div>
 
-        {/* Right: Phone mockup */}
+        {/* Mockup compact — moitié de taille */}
         <div className="hero-mockup-content">
-          <div className="mockup-container">
-            <div className="mockup-screen">
-              {/* Camera / scan zone */}
-              <div className="mockup-camera-view">
-                <div className="mockup-scan-line" />
-                <div className="mockup-face-frame">
-                  <div className="mockup-scan-target">👤</div>
-                </div>
-                <div className="mockup-detected-badge">
-                  <span>✨ Reconnaissance en cours…</span>
-                </div>
-              </div>
-              {/* Gallery mini */}
-              <div className="mockup-gallery-view">
-                <div className="mockup-gallery-title">Photos identifiées</div>
-                <div className="mockup-gallery-grid">
-                  <div className="mockup-gallery-item matched" />
-                  <div className="mockup-gallery-item matched" />
-                  <div className="mockup-gallery-item" />
-                  <div className="mockup-gallery-item matched" />
-                  <div className="mockup-gallery-item" />
-                  <div className="mockup-gallery-item matched" />
-                </div>
-              </div>
-            </div>
-          </div>
+          <CompactMockup />
         </div>
+
       </section>
 
-      {/* ── Use cases pills ── */}
+      {/* ── Pills cas d'usage ── */}
       <div className="use-cases-row">
-        <div className="use-case-pill">
-          <Heart size={14} /> Mariages
-        </div>
-        <div className="use-case-pill">
-          <Gift size={14} /> Anniversaires
-        </div>
-        <div className="use-case-pill">
-          <GlassWater size={14} /> Soirées d'entreprise
-        </div>
-        <div className="use-case-pill">
-          <Camera size={14} /> Baptêmes & galas
-        </div>
+        <div className="use-case-pill"><Heart size={12} /> Mariages</div>
+        <div className="use-case-pill"><Gift size={12} /> Anniversaires</div>
+        <div className="use-case-pill"><GlassWater size={12} /> Soirées d'entreprise</div>
+        <div className="use-case-pill"><Camera size={12} /> Baptêmes & galas</div>
       </div>
 
-      {/* ── Features Section — horizontal scroll on mobile ── */}
+      {/* ── Features ── */}
       <section className="features-section" id="features">
         <div className="features-section-header">
           <h2>Pourquoi Eyes of Memorie&nbsp;?</h2>
@@ -113,104 +233,59 @@ export default function LandingPage({ onStart, onLoginClick }) {
         </div>
 
         <div className="features-track">
-          {/* Card 1 */}
           <div className="feature-card">
-            <div className="feature-icon-wrap" style={{ background: 'rgba(124, 58, 237, 0.08)', color: '#7c3aed' }}>
+            <div className="feature-icon-wrap" style={{ background: 'rgba(201,162,39,0.08)', color: '#8b6914' }}>
               <Camera size={20} />
             </div>
             <h3>IA 100 % Locale</h3>
-            <p>
-              La reconnaissance faciale s'exécute dans votre navigateur.
-              Aucun visage n'est envoyé vers un serveur externe.
-            </p>
+            <p>La reconnaissance faciale s'exécute dans votre navigateur. Aucun visage n'est envoyé vers un serveur externe.</p>
           </div>
 
-          {/* Card 2 */}
           <div className="feature-card">
-            <div className="feature-icon-wrap" style={{ background: 'rgba(8, 145, 178, 0.08)', color: '#0891b2' }}>
+            <div className="feature-icon-wrap" style={{ background: 'rgba(6,182,212,0.07)', color: '#0891b2' }}>
               <Users size={20} />
             </div>
             <h3>Partage Collaboratif</h3>
-            <p>
-              Chaque invité peut uploader ses photos. Tout le monde profite
-              du contenu sans partage fastidieux par messagerie.
-            </p>
+            <p>Chaque invité uploader ses photos. Tout le monde profite du contenu sans échange fastidieux par messagerie.</p>
           </div>
 
-          {/* Card 3 */}
           <div className="feature-card">
-            <div className="feature-icon-wrap" style={{ background: 'rgba(219, 39, 119, 0.08)', color: '#db2777' }}>
+            <div className="feature-icon-wrap" style={{ background: 'rgba(5,150,105,0.07)', color: '#059669' }}>
               <Shield size={20} />
             </div>
             <h3>Vie Privée Respectée</h3>
-            <p>
-              Activez ou désactivez « identifiable par autrui ». Restez
-              discret si vous le souhaitez — aucun profil ne sera retrouvé.
-            </p>
+            <p>Activez ou désactivez « identifiable par autrui ». Restez discret si vous le souhaitez.</p>
           </div>
 
-          {/* Card 4 */}
           <div className="feature-card">
-            <div className="feature-icon-wrap" style={{ background: 'rgba(5, 150, 105, 0.08)', color: '#059669' }}>
+            <div className="feature-icon-wrap" style={{ background: 'rgba(201,162,39,0.08)', color: '#8b6914' }}>
               <Sparkles size={20} />
             </div>
             <h3>Retrouvez-vous Instantanément</h3>
-            <p>
-              Prenez un selfie ou importez une photo de vous. Notre IA
-              retrouve toutes vos photos en quelques secondes.
-            </p>
+            <p>Prenez un selfie. Notre IA retrouve toutes vos photos en quelques secondes.</p>
           </div>
-        </div>
-
-        {/* Scroll hint dots (visible on mobile) */}
-        <div className="features-dots" aria-hidden="true">
-          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#7c3aed', display: 'inline-block' }} />
-          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#e5e7eb', display: 'inline-block' }} />
-          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#e5e7eb', display: 'inline-block' }} />
-          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#e5e7eb', display: 'inline-block' }} />
         </div>
       </section>
 
-      {/* ── About Section ── */}
+      {/* ── About ── */}
       <section id="about" className="about-section">
         <h2>À propos d'Eyes of Memorie</h2>
         <div className="about-card">
           <p>
-            <strong>Eyes of Memorie</strong> est né d'un constat simple : lors d'un grand événement,
-            des centaines de superbes photos sont prises par les invités, mais finissent oubliées
-            dans les téléphones sans jamais être partagées avec les personnes qui y figurent.
+            <strong>Eyes of Memorie</strong> est né d'un constat simple : lors d'un grand événement, des centaines de photos sont prises par les invités, mais finissent oubliées dans les téléphones.
           </p>
           <p>
-            Notre solution permet à l'organisateur de créer un album partagé en ligne en quelques
-            clics. Grâce aux modèles de réseaux neuronaux qui s'exécutent directement dans le
-            navigateur, chaque participant peut retrouver instantanément toutes ses photos sans
-            qu'aucune donnée biométrique ne quitte son appareil.
-          </p>
-          <p style={{ color: '#6b7280' }}>
-            Le projet allie la puissance de la détection faciale moderne à une politique stricte
-            de confidentialité des données personnelles.
+            Notre solution permet à l'organisateur de créer un album partagé en ligne. Chaque participant retrouve <strong>uniquement ses photos</strong> sans qu'aucune donnée biométrique ne quitte son appareil.
           </p>
         </div>
       </section>
 
-      {/* ── AI badge ── */}
-      <div style={{ textAlign: 'center', padding: '1rem 1.5rem 2rem' }}>
-        <span className="ai-badge">
-          <Sparkles size={13} /> Reconnaissance Faciale IA — données restent sur votre appareil
-        </span>
-      </div>
-
-      {/* ── CTA Section ── */}
+      {/* ── CTA ── */}
       <section className="cta-section">
         <h2>Prêt à ne plus rater aucun souvenir&nbsp;?</h2>
-        <p>Rejoignez un événement ou créez votre galerie intelligente dès aujourd'hui.</p>
-        <button
-          onClick={onStart}
-          className="hero-btn-primary"
-          style={{ margin: '0 auto', display: 'inline-flex' }}
-          id="cta-bottom-btn"
-        >
-          Commencer gratuitement <ArrowRight size={15} />
+        <p>Rejoignez un événement ou créez votre galerie dès aujourd'hui.</p>
+        <button onClick={onStart} className="hero-btn-primary" id="cta-bottom-btn" style={{ margin: '0 auto' }}>
+          Commencer gratuitement <ArrowRight size={14} />
         </button>
       </section>
 
