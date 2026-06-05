@@ -10,6 +10,8 @@ import GuestLookup from './components/GuestLookup';
 import ContributorsList from './components/ContributorsList';
 import OrganizerPortal from './components/OrganizerPortal';
 import LandingPage from './components/LandingPage';
+import PrivacyPolicy from './components/PrivacyPolicy';
+import TermsOfService from './components/TermsOfService';
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -190,6 +192,15 @@ export default function App() {
       </div>
     );
   }
+
+  if (window.location.pathname === '/privacy') {
+    return <PrivacyPolicy onBack={() => window.location.href = '/'} />;
+  }
+
+  if (window.location.pathname === '/terms') {
+    return <TermsOfService onBack={() => window.location.href = '/'} />;
+  }
+
 
   return (
     <div className="app-container">
