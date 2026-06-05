@@ -262,113 +262,117 @@ export default function App() {
           <span className="brand-name">Eyes of Memorie</span>
         </div>
 
-        {currentUser ? (
-          // Authenticated Navbar Links
-          activeEvent ? (
-            currentUser.isAnonymous ? (
-              <div className="nav-links">
-                <button className="nav-btn active">
-                  <Camera size={16} /> <span>Galerie globale</span>
-                </button>
-                <button className="nav-btn" onClick={handleLogout}>
-                  <LogOut size={16} /> <span>Se connecter / S'inscrire</span>
-                </button>
-              </div>
-            ) : (
-              <div className="nav-links">
-                <button 
-                  className="nav-btn"
-                  onClick={() => { setActiveEvent(null); setActiveTab('gallery'); }}
-                  title="Retour aux événements"
-                >
-                  <ArrowLeft size={16} /> <span>Événements</span>
-                </button>
-
-                <button 
-                  className={`nav-btn ${activeTab === 'gallery' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('gallery')}
-                >
-                  <Camera size={16} /> <span>Ma Galerie</span>
-                </button>
-                
-                <button 
-                  className={`nav-btn ${activeTab === 'lookup' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('lookup')}
-                >
-                  <Search size={16} /> <span>Qui est-ce ?</span>
-                </button>
-
-                <button 
-                  className={`nav-btn ${activeTab === 'contributors' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('contributors')}
-                >
-                  <Users size={16} /> <span>Contributeurs</span>
-                </button>
-
-                {activeEvent.creatorId === currentUser.id && (
-                  <button 
-                    className={`nav-btn ${activeTab === 'organizer' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('organizer')}
-                  >
-                    <Settings size={16} /> <span>Organisateur</span>
+        <div className="nav-links" style={{ gap: '0.75rem', alignItems: 'center' }}>
+          {currentUser ? (
+            // Authenticated Navbar Links
+            <>
+              {(activeEvent && window.location.pathname === '/') ? (
+                currentUser.isAnonymous ? (
+                  <button className="nav-btn active">
+                    <Camera size={16} /> <span>Galerie globale</span>
                   </button>
-                )}
-              </div>
-            )
-          ) : (
-            // Default global menu for logged in user (outside active event)
-            <div className="nav-links" style={{ gap: '1rem' }}>
-              <div className="dropdown-container">
-                <button 
-                  className="nav-btn" 
-                  onClick={() => setShowMenu(!showMenu)}
-                  style={{ background: showMenu ? 'var(--bg-elevated)' : 'transparent' }}
-                >
-                  <Menu size={20} /> <span>Menu</span>
+                ) : (
+                  <>
+                    <button 
+                      className="nav-btn"
+                      onClick={() => { setActiveEvent(null); setActiveTab('gallery'); }}
+                      title="Retour aux événements"
+                    >
+                      <ArrowLeft size={16} /> <span>Événements</span>
+                    </button>
+
+                    <button 
+                      className={`nav-btn ${activeTab === 'gallery' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('gallery')}
+                    >
+                      <Camera size={16} /> <span>Ma Galerie</span>
+                    </button>
+                    
+                    <button 
+                      className={`nav-btn ${activeTab === 'lookup' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('lookup')}
+                    >
+                      <Search size={16} /> <span>Qui est-ce ?</span>
+                    </button>
+
+                    <button 
+                      className={`nav-btn ${activeTab === 'contributors' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('contributors')}
+                    >
+                      <Users size={16} /> <span>Contributeurs</span>
+                    </button>
+
+                    {activeEvent.creatorId === currentUser.id && (
+                      <button 
+                        className={`nav-btn ${activeTab === 'organizer' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('organizer')}
+                      >
+                        <Settings size={16} /> <span>Organisateur</span>
+                      </button>
+                    )}
+                  </>
+                )
+              ) : (
+                // Default global menu for logged in user (outside active event or on subpages)
+                <div className="dropdown-container">
+                  <button 
+                    className="nav-btn" 
+                    onClick={() => setShowMenu(!showMenu)}
+                    style={{ background: showMenu ? 'var(--bg-elevated)' : 'transparent' }}
+                  >
+                    <Menu size={20} /> <span>Menu</span>
+                  </button>
+                  {showMenu && (
+                    <div className="dropdown-menu">
+                      <button className="dropdown-item" onClick={() => window.location.href = '/about'}>
+                        <Info size={16} /> À propos de nous
+                      </button>
+                      <button className="dropdown-item" onClick={() => window.location.href = '/privacy'}>
+                        <Shield size={16} /> Confidentialité
+                      </button>
+                      <button className="dropdown-item" onClick={() => window.location.href = '/terms'}>
+                        <FileText size={16} /> Conditions
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Profile user button */}
+              {currentUser.isAnonymous ? (
+                <button className="nav-btn" onClick={handleLogout} style={{ border: '1px solid var(--glass-border)' }}>
+                  <LogOut size={16} /> <span>Déconnexion</span>
                 </button>
-                {showMenu && (
-                  <div className="dropdown-menu">
-                    <button className="dropdown-item" onClick={() => window.location.href = '/about'}>
-                      <Info size={16} /> À propos de nous
-                    </button>
-                    <button className="dropdown-item" onClick={() => window.location.href = '/privacy'}>
-                      <Shield size={16} /> Confidentialité
-                    </button>
-                    <button className="dropdown-item" onClick={() => window.location.href = '/terms'}>
-                      <FileText size={16} /> Conditions
-                    </button>
-                  </div>
-                )}
-              </div>
-              
-              <UserButton 
-                appearance={{
-                  elements: {
-                    userButtonAvatarBox: { width: '36px', height: '36px' },
-                    userButtonPopoverCard: { borderRadius: '1rem', border: '1px solid var(--glass-border)' }
-                  }
-                }}
-              />
-            </div>
-          )
-        ) : (
-          // Public / Guest Navbar Links (when user is NOT logged in)
-          <div className="nav-links" style={{ gap: '0.25rem' }}>
-            <button className={`nav-btn ${window.location.pathname === '/about' ? 'active' : ''}`} onClick={() => window.location.href = '/about'}>
-              <Info size={16} /> <span>À propos</span>
-            </button>
-            <button className={`nav-btn ${window.location.pathname === '/privacy' ? 'active' : ''}`} onClick={() => window.location.href = '/privacy'}>
-              <Shield size={16} /> <span>Confidentialité</span>
-            </button>
-            <button className={`nav-btn ${window.location.pathname === '/terms' ? 'active' : ''}`} onClick={() => window.location.href = '/terms'}>
-              <FileText size={16} /> <span>Conditions</span>
-            </button>
-            <button onClick={() => { setShowAuth(true); window.location.href = '/'; }} className="btn btn-secondary nav-btn" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 600, padding: '0.45rem 1rem' }}>
-              <User size={14} />
-              <span>Se connecter</span>
-            </button>
-          </div>
-        )}
+              ) : (
+                <UserButton 
+                  appearance={{
+                    elements: {
+                      userButtonAvatarBox: { width: '36px', height: '36px' },
+                      userButtonPopoverCard: { borderRadius: '1rem', border: '1px solid var(--glass-border)' }
+                    }
+                  }}
+                />
+              )}
+            </>
+          ) : (
+            // Public / Guest Navbar Links (when user is NOT logged in)
+            <>
+              <button className={`nav-btn ${window.location.pathname === '/about' ? 'active' : ''}`} onClick={() => window.location.href = '/about'}>
+                <Info size={16} /> <span>À propos</span>
+              </button>
+              <button className={`nav-btn ${window.location.pathname === '/privacy' ? 'active' : ''}`} onClick={() => window.location.href = '/privacy'}>
+                <Shield size={16} /> <span>Confidentialité</span>
+              </button>
+              <button className={`nav-btn ${window.location.pathname === '/terms' ? 'active' : ''}`} onClick={() => window.location.href = '/terms'}>
+                <FileText size={16} /> <span>Conditions</span>
+              </button>
+              <button onClick={() => { setShowAuth(true); window.location.href = '/'; }} className="btn btn-secondary nav-btn" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 600, padding: '0.45rem 1rem' }}>
+                <User size={14} />
+                <span>Se connecter</span>
+              </button>
+            </>
+          )}
+        </div>
       </nav>
 
       {/* 2. Main Content */}
