@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark } from 'lucide-react';
-import { useUser, useAuth, AuthenticateWithRedirectCallback } from '@clerk/clerk-react';
+import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield } from 'lucide-react';
+import { useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
 import EventSelector from './components/EventSelector';
@@ -10,6 +10,7 @@ import GuestLookup from './components/GuestLookup';
 import ContributorsList from './components/ContributorsList';
 import OrganizerPortal from './components/OrganizerPortal';
 import LandingPage from './components/LandingPage';
+import AboutUs from './components/AboutUs';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsOfService from './components/TermsOfService';
 
@@ -31,6 +32,7 @@ export default function App() {
     }
   });
   const [showAuth, setShowAuth] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   
   // Event Session
   const [activeEvent, setActiveEvent] = useState(() => {
@@ -202,6 +204,10 @@ export default function App() {
   }
 
 
+  if (window.location.pathname === '/about') {
+    return <AboutUs onBack={() => window.location.href = '/'} />;
+  }
+
   return (
     <div className="app-container">
       {/* Background glowing atmospheres */}
@@ -282,13 +288,38 @@ export default function App() {
             )
           ) : (
             // Default global links
-            <div className="nav-links">
-              <span className="navbar-username">
-                Utilisateur : <strong>{currentUser.username}</strong>
-              </span>
-              <button className="nav-btn" onClick={handleLogout}>
-                <LogOut size={16} /> <span>Déconnexion</span>
-              </button>
+            <div className="nav-links" style={{ gap: '1rem' }}>
+              <div className="dropdown-container">
+                <button 
+                  className="nav-btn" 
+                  onClick={() => setShowMenu(!showMenu)}
+                  style={{ background: showMenu ? 'var(--bg-elevated)' : 'transparent' }}
+                >
+                  <Menu size={20} /> <span>Menu</span>
+                </button>
+                {showMenu && (
+                  <div className="dropdown-menu">
+                    <button className="dropdown-item" onClick={() => window.location.href = '/about'}>
+                      <Info size={16} /> À propos de nous
+                    </button>
+                    <button className="dropdown-item" onClick={() => window.location.href = '/privacy'}>
+                      <Shield size={16} /> Confidentialité
+                    </button>
+                    <button className="dropdown-item" onClick={() => window.location.href = '/terms'}>
+                      <FileText size={16} /> Conditions
+                    </button>
+                  </div>
+                )}
+              </div>
+              
+              <UserButton 
+                appearance={{
+                  elements: {
+                    userButtonAvatarBox: { width: '36px', height: '36px' },
+                    userButtonPopoverCard: { borderRadius: '1rem', border: '1px solid var(--glass-border)' }
+                  }
+                }}
+              />
             </div>
           )}
         </nav>
