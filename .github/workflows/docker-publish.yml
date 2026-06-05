@@ -54,3 +54,39 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_IP }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            # Create persistent storage directories on host if they do not exist
+            sudo mkdir -p /var/lib/eyes-of-memorie/uploads
+            sudo touch /var/lib/eyes-of-memorie/database.db
+            
+            # Login to Docker Hub
+            echo "${{ secrets.DOCKER_HUB_TOKEN }}" | docker login -u "${{ env.DOCKER_USER }}" --password-stdin
+            
+            # Pull the latest image
+            docker pull ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
+            
+            # Stop and remove the old container
+            docker stop eyes-of-memorie || true
+            docker rm eyes-of-memorie || true
+            
+            # Run the new container with volume mounts for persistence
+            docker run -d \
+              --name eyes-of-memorie \
+              --restart unless-stopped \
+              -p 5000:5000 \
+              -v /var/lib/eyes-of-memorie/database.db:/app/server/database.db \
+              -v /var/lib/eyes-of-memorie/uploads:/app/server/uploads \
+              ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
