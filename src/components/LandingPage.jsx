@@ -84,7 +84,7 @@ function CompactMockup() {
             borderRadius: 8,
             letterSpacing: '0.02em',
           }}>
-            ✨ Scan…
+            Scan…
           </div>
         </div>
 
@@ -187,7 +187,6 @@ export default function LandingPage({ onStart, onLoginClick }) {
 
         <div className="hero-text-content">
           <div className="hero-badge">
-            <Sparkles size={11} />
             Reconnaissance IA 100&nbsp;% locale
           </div>
 
