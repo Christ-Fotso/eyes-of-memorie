@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Upload, Search, UserCheck, UserX, AlertTriangle } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 
-export default function GuestLookup({ event }) {
+export default function GuestLookup({ event, modelsLoaded }) {
   const [authMethod, setAuthMethod] = useState('webcam'); // 'webcam' or 'file'
   const [imageSrc, setImageSrc] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -183,78 +183,85 @@ export default function GuestLookup({ event }) {
         )}
 
         {!imageSrc && !identifiedGuest && !notFound ? (
-          <div>
-            {/* Method Selector */}
-            {webcamStatus !== 'unsupported' && (
-              <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', maxWidth: '320px', margin: '0 auto 1.5rem auto' }}>
-                <button 
-                  type="button"
-                  className={`btn flex-1 btn-sm ${authMethod === 'webcam' ? 'btn-accent' : 'btn-secondary'}`}
-                  onClick={() => setAuthMethod('webcam')}
-                >
-                  <Camera size={16} /> Caméra
-                </button>
-                <button 
-                  type="button"
-                  className={`btn flex-1 btn-sm ${authMethod === 'file' ? 'btn-accent' : 'btn-secondary'}`}
-                  onClick={() => setAuthMethod('file')}
-                >
-                  <Upload size={16} /> Importer
-                </button>
-              </div>
-            )}
-
-            {authMethod === 'webcam' && webcamStatus !== 'unsupported' ? (
-              <div>
-                <div className="webcam-container" style={{ maxWidth: '360px' }}>
-                  <video ref={videoRef} className="webcam-video" autoPlay playsInline muted style={{ transform: 'none' /* No mirror for back camera lookup */ }}></video>
-                  <div className="webcam-overlay">
-                    <div className="webcam-face-indicator" style={{ borderColor: 'var(--color-accent)' }}></div>
-                  </div>
-                </div>
-                {isAnalyzing ? (
-                  <div className="ai-status-bar" style={{ background: 'rgba(236, 72, 153, 0.1)', borderColor: 'rgba(236, 72, 153, 0.2)', maxWidth: '360px', margin: '0 auto' }}>
-                    <div className="loader-spinner" style={{ borderTopColor: 'var(--color-accent)' }}></div>
-                    <span>Recherche de la personne...</span>
-                  </div>
-                ) : (
-                  <button className="btn btn-accent w-full" onClick={capturePhoto} style={{ maxWidth: '360px', margin: '0 auto', display: 'flex' }}>
-                    Identifier
+          !modelsLoaded ? (
+            <div style={{ textAlign: 'center', padding: '2rem 1.5rem', background: 'var(--glass-bg)', border: '1px dashed var(--glass-border)', borderRadius: '12px', maxWidth: '360px', margin: '0 auto' }}>
+              <div className="loader-spinner" style={{ margin: '0 auto 1rem auto' }}></div>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Initialisation de la détection faciale (IA)...</span>
+            </div>
+          ) : (
+            <div>
+              {/* Method Selector */}
+              {webcamStatus !== 'unsupported' && (
+                <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', maxWidth: '320px', margin: '0 auto 1.5rem auto' }}>
+                  <button 
+                    type="button"
+                    className={`btn flex-1 btn-sm ${authMethod === 'webcam' ? 'btn-accent' : 'btn-secondary'}`}
+                    onClick={() => setAuthMethod('webcam')}
+                  >
+                    <Camera size={16} /> Caméra
                   </button>
-                )}
-              </div>
-            ) : (
-              <div>
-                <div 
-                  className="dropzone"
-                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                  style={{ maxWidth: '360px', margin: '0 auto' }}
-                >
-                  <Upload size={32} className="dropzone-icon" style={{ color: 'var(--color-accent)' }} />
-                  <p style={{ fontSize: '0.85rem' }}>Sélectionner une photo</p>
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    className="file-input" 
-                    accept="image/*"
-                    onChange={handleFileChange}
-                  />
+                  <button 
+                    type="button"
+                    className={`btn flex-1 btn-sm ${authMethod === 'file' ? 'btn-accent' : 'btn-secondary'}`}
+                    onClick={() => setAuthMethod('file')}
+                  >
+                    <Upload size={16} /> Importer
+                  </button>
                 </div>
-                {isAnalyzing && (
-                  <div className="ai-status-bar" style={{ marginTop: '1rem', background: 'rgba(236, 72, 153, 0.1)', borderColor: 'rgba(236, 72, 153, 0.2)', maxWidth: '360px', margin: '1rem auto 0 auto' }}>
-                    <div className="loader-spinner" style={{ borderTopColor: 'var(--color-accent)' }}></div>
-                    <span>Identification...</span>
-                  </div>
-                )}
-              </div>
-            )}
+              )}
 
-            {errorMsg && (
-              <div style={{ color: 'var(--color-danger)', fontSize: '0.9rem', marginTop: '1rem' }}>
-                {errorMsg}
-              </div>
-            )}
-          </div>
+              {authMethod === 'webcam' && webcamStatus !== 'unsupported' ? (
+                <div>
+                  <div className="webcam-container" style={{ maxWidth: '360px' }}>
+                    <video ref={videoRef} className="webcam-video" autoPlay playsInline muted style={{ transform: 'none' /* No mirror for back camera lookup */ }}></video>
+                    <div className="webcam-overlay">
+                      <div className="webcam-face-indicator" style={{ borderColor: 'var(--color-accent)' }}></div>
+                    </div>
+                  </div>
+                  {isAnalyzing ? (
+                    <div className="ai-status-bar" style={{ background: 'rgba(236, 72, 153, 0.1)', borderColor: 'rgba(236, 72, 153, 0.2)', maxWidth: '360px', margin: '0 auto' }}>
+                      <div className="loader-spinner" style={{ borderTopColor: 'var(--color-accent)' }}></div>
+                      <span>Recherche de la personne...</span>
+                    </div>
+                  ) : (
+                    <button className="btn btn-accent w-full" onClick={capturePhoto} style={{ maxWidth: '360px', margin: '0 auto', display: 'flex' }}>
+                      Identifier
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <div 
+                    className="dropzone"
+                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                    style={{ maxWidth: '360px', margin: '0 auto' }}
+                  >
+                    <Upload size={32} className="dropzone-icon" style={{ color: 'var(--color-accent)' }} />
+                    <p style={{ fontSize: '0.85rem' }}>Sélectionner une photo</p>
+                    <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      className="file-input" 
+                      accept="image/*"
+                      onChange={handleFileChange}
+                    />
+                  </div>
+                  {isAnalyzing && (
+                    <div className="ai-status-bar" style={{ marginTop: '1rem', background: 'rgba(236, 72, 153, 0.1)', borderColor: 'rgba(236, 72, 153, 0.2)', maxWidth: '360px', margin: '1rem auto 0 auto' }}>
+                      <div className="loader-spinner" style={{ borderTopColor: 'var(--color-accent)' }}></div>
+                      <span>Identification...</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {errorMsg && (
+                <div style={{ color: 'var(--color-danger)', fontSize: '0.9rem', marginTop: '1rem' }}>
+                  {errorMsg}
+                </div>
+              )}
+            </div>
+          )
         ) : null}
 
         {/* 1. Guest Identified Card */}

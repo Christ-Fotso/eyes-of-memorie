@@ -4,7 +4,7 @@ import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 
 const isCameraSupported = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
-export default function JoinEventConfig({ currentUser, event, onConfigSuccess, onCancel }) {
+export default function JoinEventConfig({ currentUser, event, onConfigSuccess, onCancel, modelsLoaded }) {
   const [authMethod, setAuthMethod] = useState(isCameraSupported ? 'webcam' : 'file'); // 'webcam' or 'file'
   const [imageSrc, setImageSrc] = useState(null);
   const [descriptor, setDescriptor] = useState(null);
@@ -245,9 +245,15 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
             </label>
 
             {!imageSrc ? (
-              <div>
-                {/* Method selector if camera is supported */}
-                {webcamStatus !== 'unsupported' && (
+              !modelsLoaded ? (
+                <div style={{ textAlign: 'center', padding: '2rem 1.5rem', background: 'var(--glass-bg)', border: '1px dashed var(--glass-border)', borderRadius: '12px', maxWidth: '360px', margin: '0 auto' }}>
+                  <div className="loader-spinner" style={{ margin: '0 auto 1rem auto' }}></div>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Initialisation de la détection faciale (IA)...</span>
+                </div>
+              ) : (
+                <div>
+                  {/* Method selector if camera is supported */}
+                  {webcamStatus !== 'unsupported' && (
                   <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', maxWidth: '300px', margin: '0 auto 1.25rem auto' }}>
                     <button 
                       type="button"
@@ -298,7 +304,8 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
                   </div>
                 )}
               </div>
-            ) : (
+            )
+          ) : (
               <div style={{ textAlign: 'center' }}>
                 <div style={{ position: 'relative', display: 'inline-block' }}>
                   <img src={imageSrc} alt="Visage enregistré" className="profile-avatar" style={{ width: '120px', height: '120px' }} />

@@ -187,8 +187,8 @@ export default function App() {
         <div className="orb orb-2"></div>
       </div>
 
-      {/* 1. Navbar: Displayed only when user is logged in & models are loaded */}
-      {modelsLoaded && currentUser && (
+      {/* 1. Navbar: Displayed only when user is logged in */}
+      {currentUser && (
         <nav className="navbar">
           <div className="brand" onClick={() => {
             if (currentUser.isAnonymous) {
@@ -280,45 +280,12 @@ export default function App() {
           ) : (
             <AuthScreen onLoginSuccess={setCurrentUser} onBack={() => setShowAuth(false)} />
           )
-        ) : !modelsLoaded ? (
-          /* Brief loading state while models finish loading in background (only shown if user logged in extremely fast) */
-          <div 
-            style={{ 
-              display: 'flex', 
-              flexDirection: 'column', 
-              alignItems: 'center', 
-              justifyContent: 'center', 
-              height: '75vh', 
-              textAlign: 'center',
-              maxWidth: '500px',
-              margin: '0 auto',
-              gap: '1.5rem'
-            }}
-          >
-            <div className="brand-logo" style={{ width: '60px', height: '60px', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            </div>
-            
-            {loadingError ? (
-              <div className="glass-card" style={{ borderColor: 'var(--color-danger)' }}>
-                <h3 style={{ color: 'var(--color-danger)', marginBottom: '0.5rem' }}>Erreur d'initialisation</h3>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{loadingError}</p>
-              </div>
-            ) : (
-              <div className="glass-card" style={{ width: '100%' }}>
-                <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Eyes of Memorie</h2>
-                <div className="ai-status-bar" style={{ marginBottom: 0, justifyContent: 'center' }}>
-                  <div className="loader-spinner"></div>
-                  <span>Chargement final des réseaux neuronaux...</span>
-                </div>
-              </div>
-            )}
-          </div>
         ) : configEvent ? (
           /* Facial & Profile Configuration for newly joined event */
           <JoinEventConfig 
             currentUser={currentUser}
             event={configEvent}
+            modelsLoaded={modelsLoaded}
             onConfigSuccess={() => {
               // Go to event workspace once configured
               setActiveEvent(configEvent);
@@ -332,6 +299,7 @@ export default function App() {
             currentUser={currentUser}
             onSelectEvent={setActiveEvent}
             onJoinConfig={setConfigEvent}
+            modelsLoaded={modelsLoaded}
           />
         ) : (
           /* Active Event Workspace */
@@ -358,7 +326,7 @@ export default function App() {
               />
             )}
             {activeTab === 'lookup' && (
-              <GuestLookup event={activeEvent} />
+              <GuestLookup event={activeEvent} modelsLoaded={modelsLoaded} />
             )}
             {activeTab === 'contributors' && (
               <ContributorsList event={activeEvent} />

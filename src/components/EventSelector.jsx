@@ -4,7 +4,7 @@ import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 
 const isCameraSupported = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
-export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig }) {
+export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig, modelsLoaded }) {
   const [createdEvents, setCreatedEvents] = useState([]);
   const [joinedEvents, setJoinedEvents] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -600,56 +600,63 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
               {/* Selfie Input */}
               <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
                 {!imageSrc ? (
-                  <div>
-                    {webcamStatus !== 'unsupported' && (
-                      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', maxWidth: '240px', margin: '0 auto 1rem auto' }}>
-                        <button 
-                          type="button" 
-                          className={`btn btn-secondary flex-1 btn-sm ${authMethod === 'webcam' ? 'active' : ''}`}
-                          onClick={() => setAuthMethod('webcam')}
-                          style={{ padding: '0.3rem', fontSize: '0.75rem' }}
-                        >
-                          Camera
-                        </button>
-                        <button 
-                          type="button" 
-                          className={`btn btn-secondary flex-1 btn-sm ${authMethod === 'file' ? 'active' : ''}`}
-                          onClick={() => setAuthMethod('file')}
-                          style={{ padding: '0.3rem', fontSize: '0.75rem' }}
-                        >
-                          Importer
-                        </button>
-                      </div>
-                    )}
-
-                    {authMethod === 'webcam' && webcamStatus !== 'unsupported' ? (
-                      <div>
-                        <div className="webcam-container" style={{ maxWidth: '280px', margin: '0 auto 1rem auto' }}>
-                          <video ref={videoRef} className="webcam-video" autoPlay playsInline muted></video>
-                          <div className="webcam-overlay"><div className="webcam-face-indicator"></div></div>
+                  !modelsLoaded ? (
+                    <div style={{ textAlign: 'center', padding: '1.5rem', background: 'var(--glass-bg)', border: '1px dashed var(--glass-border)', borderRadius: '12px', maxWidth: '280px', margin: '0 auto' }}>
+                      <div className="loader-spinner" style={{ margin: '0 auto 0.75rem auto' }}></div>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Initialisation de la détection faciale (IA)...</span>
+                    </div>
+                  ) : (
+                    <div>
+                      {webcamStatus !== 'unsupported' && (
+                        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', maxWidth: '240px', margin: '0 auto 1rem auto' }}>
+                          <button 
+                            type="button" 
+                            className={`btn btn-secondary flex-1 btn-sm ${authMethod === 'webcam' ? 'active' : ''}`}
+                            onClick={() => setAuthMethod('webcam')}
+                            style={{ padding: '0.3rem', fontSize: '0.75rem' }}
+                          >
+                            Camera
+                          </button>
+                          <button 
+                            type="button" 
+                            className={`btn btn-secondary flex-1 btn-sm ${authMethod === 'file' ? 'active' : ''}`}
+                            onClick={() => setAuthMethod('file')}
+                            style={{ padding: '0.3rem', fontSize: '0.75rem' }}
+                          >
+                            Importer
+                          </button>
                         </div>
-                        <button type="button" className="btn btn-sm" onClick={capturePhoto} style={{ maxWidth: '280px', margin: '0 auto', display: 'flex' }}>
-                          Prendre photo
-                        </button>
-                      </div>
-                    ) : (
-                      <div 
-                        className="dropzone"
-                        onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                        style={{ padding: '1.5rem', maxWidth: '280px', margin: '0 auto' }}
-                      >
-                        <Upload size={24} className="dropzone-icon" />
-                        <p style={{ fontSize: '0.75rem' }}>Sélectionner photo</p>
-                        <input 
-                          type="file" 
-                          ref={fileInputRef} 
-                          className="file-input" 
-                          accept="image/*"
-                          onChange={handleFileChange}
-                        />
-                      </div>
-                    )}
-                  </div>
+                      )}
+
+                      {authMethod === 'webcam' && webcamStatus !== 'unsupported' ? (
+                        <div>
+                          <div className="webcam-container" style={{ maxWidth: '280px', margin: '0 auto 1rem auto' }}>
+                            <video ref={videoRef} className="webcam-video" autoPlay playsInline muted></video>
+                            <div className="webcam-overlay"><div className="webcam-face-indicator"></div></div>
+                          </div>
+                          <button type="button" className="btn btn-sm" onClick={capturePhoto} style={{ maxWidth: '280px', margin: '0 auto', display: 'flex' }}>
+                            Prendre photo
+                          </button>
+                        </div>
+                      ) : (
+                        <div 
+                          className="dropzone"
+                          onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                          style={{ padding: '1.5rem', maxWidth: '280px', margin: '0 auto' }}
+                        >
+                          <Upload size={24} className="dropzone-icon" />
+                          <p style={{ fontSize: '0.75rem' }}>Sélectionner photo</p>
+                          <input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            className="file-input" 
+                            accept="image/*"
+                            onChange={handleFileChange}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )
                 ) : (
                   <div>
                     <img src={imageSrc} alt="Selfie" className="profile-avatar" style={{ width: '100px', height: '100px' }} />
