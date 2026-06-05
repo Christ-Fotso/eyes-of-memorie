@@ -14,19 +14,29 @@ export default function AuthScreen({ onLoginSuccess }) {
   const [guestError, setGuestError] = useState('');
 
   const handleGoogleSignIn = () => {
-    clerk.authenticateWithRedirect({
-      strategy: 'oauth_google',
-      redirectUrl: window.location.origin,
-      redirectUrlComplete: window.location.origin
-    });
+    console.log("[OAuth] Triggering Google Sign-In redirect via Clerk...");
+    try {
+      clerk.authenticateWithRedirect({
+        strategy: 'oauth_google',
+        redirectUrl: window.location.origin,
+        redirectUrlComplete: window.location.origin
+      });
+    } catch (err) {
+      console.error("[OAuth] Google Sign-In failed to initialize:", err);
+    }
   };
 
   const handleAppleSignIn = () => {
-    clerk.authenticateWithRedirect({
-      strategy: 'oauth_apple',
-      redirectUrl: window.location.origin,
-      redirectUrlComplete: window.location.origin
-    });
+    console.log("[OAuth] Triggering Apple Sign-In redirect via Clerk...");
+    try {
+      clerk.authenticateWithRedirect({
+        strategy: 'oauth_apple',
+        redirectUrl: window.location.origin,
+        redirectUrlComplete: window.location.origin
+      });
+    } catch (err) {
+      console.error("[OAuth] Apple Sign-In failed to initialize:", err);
+    }
   };
 
   const handleSubmit = async (e) => {
