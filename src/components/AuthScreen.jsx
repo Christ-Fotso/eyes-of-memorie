@@ -22,7 +22,7 @@ export default function AuthScreen({ onLoginSuccess, onBack }) {
     try {
       signIn.authenticateWithRedirect({
         strategy: 'oauth_google',
-        redirectUrl: window.location.origin,
+        redirectUrl: window.location.origin + '/sso-callback',
         redirectUrlComplete: window.location.origin
       });
     } catch (err) {

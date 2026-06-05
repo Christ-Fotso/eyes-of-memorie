@@ -179,9 +179,20 @@ export default function App() {
     }
   };
 
+  if (window.location.pathname === '/sso-callback') {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '1.5rem', background: 'var(--bg-main)' }}>
+        <div className="brand-logo" style={{ width: '80px', height: '80px' }}>
+          <img src="/logo.png" alt="Loading" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        </div>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>Connexion sécurisée en cours...</p>
+        <AuthenticateWithRedirectCallback signInForceRedirectUrl="/" signUpForceRedirectUrl="/" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/" />
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
-      <AuthenticateWithRedirectCallback signInForceRedirectUrl="/" signUpForceRedirectUrl="/" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/" />
       {/* Background glowing atmospheres */}
       <div className="glowing-bg-orbs">
         <div className="orb orb-1"></div>
