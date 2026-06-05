@@ -87,12 +87,12 @@ jobs:
             # Navigate to the compose deployment directory on VPS
             cd ~/eyes-of-memorie
             
-            # Stop any conflicting container on port 5000 that is not part of this docker-compose setup
-            CONTAINER_USING_PORT=$(docker ps -q --filter "publish=5000")
+            # Stop any conflicting container on port 5001 that is not part of this docker-compose setup
+            CONTAINER_USING_PORT=$(docker ps -q --filter "publish=5001")
             if [ ! -z "$CONTAINER_USING_PORT" ]; then
               COMPOSE_CONTAINER=$(docker compose ps -q 2>/dev/null)
               if [ "$CONTAINER_USING_PORT" != "$COMPOSE_CONTAINER" ]; then
-                echo "Stopping conflicting container on port 5000 (ID: $CONTAINER_USING_PORT)..."
+                echo "Stopping conflicting container on port 5001 (ID: $CONTAINER_USING_PORT)..."
                 docker stop $CONTAINER_USING_PORT || true
                 docker rm $CONTAINER_USING_PORT || true
               fi
