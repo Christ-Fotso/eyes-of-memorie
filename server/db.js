@@ -66,6 +66,7 @@ export async function initDB() {
       code TEXT UNIQUE NOT NULL,
       creatorId TEXT NOT NULL,
       contributorCode TEXT UNIQUE NOT NULL,
+      contributorsByDefault INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (creatorId) REFERENCES users (id) ON DELETE CASCADE
     );
 
@@ -139,6 +140,18 @@ export async function initDB() {
     }
   } catch (migErr) {
     console.error('Error running migrations on event_members table:', migErr);
+  }
+
+  // Migration for existing events table
+  try {
+    const columns = await db.all("PRAGMA table_info(events)");
+    const columnNames = columns.map(c => c.name);
+    if (!columnNames.includes('contributorsByDefault')) {
+      await db.run("ALTER TABLE events ADD COLUMN contributorsByDefault INTEGER NOT NULL DEFAULT 0");
+      console.log('Added column "contributorsByDefault" to events table');
+    }
+  } catch (migErr) {
+    console.error('Error running migrations on events table:', migErr);
   }
 
   console.log('SQLite database initialized successfully.');

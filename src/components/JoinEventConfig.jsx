@@ -171,8 +171,8 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!descriptor || !imageSrc) {
-      setErrorMsg('Veuillez ajouter et analyser votre photo d\'abord.');
+    if (imageSrc && !descriptor) {
+      setErrorMsg('Veuillez patienter pendant l\'analyse de l\'image ou changer de photo.');
       return;
     }
 
@@ -241,7 +241,7 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
           {/* STEP 1: Selfie Configuration */}
           <div style={{ marginBottom: '2rem' }}>
             <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.75rem', textAlign: 'center' }}>
-              Votre Photo d'Identification (Requis)
+              Votre Photo d'Identification (Optionnel)
             </label>
 
             {!imageSrc ? (
@@ -417,7 +417,7 @@ export default function JoinEventConfig({ currentUser, event, onConfigSuccess, o
             <button type="button" className="btn btn-secondary flex-1" onClick={onCancel} disabled={isAnalyzing}>
               Retour
             </button>
-            <button type="submit" className="btn flex-1" disabled={isAnalyzing || !descriptor}>
+            <button type="submit" className="btn flex-1" disabled={isAnalyzing || (imageSrc && !descriptor)}>
               {isAnalyzing ? 'Validation IA...' : 'Valider & Rejoindre'}
             </button>
           </div>

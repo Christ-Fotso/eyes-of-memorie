@@ -17,6 +17,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
   const [eventDate, setEventDate] = useState(new Date().toISOString().split('T')[0]);
   const [eventCodeInput, setEventCodeInput] = useState('');
   const [formError, setFormError] = useState('');
+  const [contributorsByDefault, setContributorsByDefault] = useState(false);
 
   // Global Face ID profile states
   const [globalProfile, setGlobalProfile] = useState(null);
@@ -251,7 +252,8 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
           name: eventName,
           type: eventType,
           date: eventDate,
-          creatorId: currentUser.id
+          creatorId: currentUser.id,
+          contributorsByDefault: contributorsByDefault
         })
       });
       const data = await res.json();
@@ -259,6 +261,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
       if (data.success) {
         setShowCreateModal(false);
         setEventName('');
+        setContributorsByDefault(false);
         fetchEvents();
       } else {
         setFormError(data.error || 'Erreur lors de la création.');
@@ -520,6 +523,19 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   onChange={(e) => setEventDate(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '1rem 0' }}>
+                <input 
+                  type="checkbox" 
+                  id="evt-contributors-default" 
+                  checked={contributorsByDefault}
+                  onChange={(e) => setContributorsByDefault(e.target.checked)}
+                  style={{ width: 'auto', cursor: 'pointer' }}
+                />
+                <label htmlFor="evt-contributors-default" style={{ marginBottom: 0, cursor: 'pointer', fontSize: '0.85rem' }}>
+                  Tout le monde est contributeur par défaut
+                </label>
               </div>
 
               {formError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>{formError}</p>}

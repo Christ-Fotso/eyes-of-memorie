@@ -2,6 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Upload, Image as ImageIcon, Sparkles, Key, CheckCircle, Camera, Edit2, AlertTriangle } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 
+function calculateDistance(desc1, desc2) {
+  if (!desc1 || !desc2 || desc1.length !== desc2.length) return 999;
+  let sum = 0;
+  for (let i = 0; i < desc1.length; i++) {
+    sum += Math.pow(desc1[i] - desc2[i], 2);
+  }
+  return Math.sqrt(sum);
+}
+
 export default function GuestPortal({ currentUser, event }) {
   // Session member states
   const [member, setMember] = useState(null); // { userId, name, role, bio, isContributor, selfiePath }
@@ -191,13 +200,39 @@ export default function GuestPortal({ currentUser, event }) {
 
   const handleSaveConfig = async (e) => {
     e.preventDefault();
-    if (!descriptor || !imageSrc) {
-      setConfigError('Veuillez ajouter et analyser votre photo d\'abord.');
+    if (imageSrc && !descriptor) {
+      setConfigError('Veuillez patienter pendant l\'analyse de l\'image ou changer de photo.');
       return;
     }
 
     setIsAnalyzing(true);
     setConfigError('');
+
+    if (currentUser.isAnonymous) {
+      // Save profile locally only
+      try {
+        const localData = {
+          userId: currentUser.id,
+          name: name || member?.name || 'Invité temporaire',
+          role: role || 'Spectateur',
+          bio: bio || '',
+          selfiePath: imageSrc, // base64
+          descriptor: descriptor, // parsed descriptor
+          isContributor: false
+        };
+        localStorage.setItem(`local_profile_${event.id}`, JSON.stringify(localData));
+        setMember(localData);
+        setIsEditingFace(false);
+        handleResetPhoto();
+        fetchPersonalPhotos();
+      } catch (err) {
+        console.error('Local save error:', err);
+        setConfigError('Erreur d\'enregistrement local.');
+      } finally {
+        setIsAnalyzing(false);
+      }
+      return;
+    }
 
     try {
       const res = await fetch('/api/events/join/config', {
@@ -249,7 +284,23 @@ export default function GuestPortal({ currentUser, event }) {
   };
 
   const fetchMemberStatus = async () => {
-    if (currentUser.isAnonymous) return;
+    if (currentUser.isAnonymous) {
+      const localProfile = localStorage.getItem(`local_profile_${event.id}`);
+      if (localProfile) {
+        setMember(JSON.parse(localProfile));
+      } else {
+        setMember({
+          userId: currentUser.id,
+          name: 'Invité temporaire',
+          role: 'Spectateur',
+          bio: '',
+          isContributor: false,
+          selfiePath: null,
+          descriptor: null
+        });
+      }
+      return;
+    }
     try {
       const res = await fetch(`/api/events/${event.id}/members`);
       const data = await res.json();
@@ -271,7 +322,47 @@ export default function GuestPortal({ currentUser, event }) {
       const res = await fetch(url);
       const data = await res.json();
       if (data.success) {
-        setPersonalPhotos(data.photos);
+        let activeMember = member;
+        if (currentUser.isAnonymous && !activeMember) {
+          const localProfile = localStorage.getItem(`local_profile_${event.id}`);
+          if (localProfile) activeMember = JSON.parse(localProfile);
+        }
+
+        if (currentUser.isAnonymous && activeMember && activeMember.descriptor) {
+          // Client-side filtering for anonymous guests
+          const threshold = 0.45;
+          const matchingPhotos = [];
+          
+          for (const photo of data.photos) {
+            let matched = false;
+            let matchBox = null;
+            const photoFaces = photo.faces || [];
+            
+            for (const face of photoFaces) {
+              const distance = calculateDistance(activeMember.descriptor, face.descriptor);
+              if (distance < threshold) {
+                matched = true;
+                matchBox = face.box;
+                break;
+              }
+            }
+            
+            if (matched) {
+              matchingPhotos.push({
+                id: photo.id,
+                path: photo.path,
+                filename: photo.filename,
+                uploadedBy: photo.uploadedBy,
+                uploaderName: photo.uploaderName,
+                uploadedAt: photo.uploadedAt,
+                matchBox
+              });
+            }
+          }
+          setPersonalPhotos(matchingPhotos);
+        } else {
+          setPersonalPhotos(data.photos);
+        }
       }
     } catch (err) {
       console.error('Error fetching photos:', err);
@@ -377,8 +468,8 @@ export default function GuestPortal({ currentUser, event }) {
     fetchPersonalPhotos();
   };
 
-  // Determine if we need to show the configuration screen (descriptor is null or is editing)
-  const isPendingConfig = member && (!member.selfiePath || member.selfiePath.includes('default.jpg') || isEditingFace);
+  // Determine if we need to show the configuration screen (member profile is not created yet or is editing)
+  const isPendingConfig = member && (!member.name || isEditingFace);
 
   return (
     <div className="guest-portal-container">
@@ -531,7 +622,7 @@ export default function GuestPortal({ currentUser, event }) {
                   Annuler
                 </button>
               )}
-              <button type="submit" className="btn flex-1" disabled={isAnalyzing || !descriptor}>
+              <button type="submit" className="btn flex-1" disabled={isAnalyzing || (imageSrc && !descriptor)}>
                 {isAnalyzing ? 'Validation IA...' : 'Enregistrer'}
               </button>
             </div>
@@ -581,7 +672,27 @@ export default function GuestPortal({ currentUser, event }) {
                 >
                   <Edit2 size={12} />
                 </button>
-                <img src={member.selfiePath} alt="Selfie" className="profile-avatar" />
+                {member.selfiePath && !member.selfiePath.includes('default.jpg') ? (
+                  <img src={member.selfiePath} alt="Selfie" className="profile-avatar" />
+                ) : (
+                  <div className="profile-avatar-placeholder" style={{
+                    width: '80px',
+                    height: '80px',
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, var(--color-primary-light, #f6e09b), var(--color-primary, #c9a227))',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.8rem',
+                    fontWeight: 'bold',
+                    boxShadow: '0 4px 12px rgba(201, 162, 39, 0.2)',
+                    border: '2px solid rgba(201, 162, 39, 0.4)',
+                    margin: '0 auto 1.25rem auto'
+                  }}>
+                    {member.name ? member.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : '?'}
+                  </div>
+                )}
                 <div>
                   <h2 className="profile-name">{member.name}</h2>
                   <span className="profile-role">{member.role}</span>
@@ -625,6 +736,37 @@ export default function GuestPortal({ currentUser, event }) {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
                   Vous êtes contributeur de cet événement ! Ajoutez les clichés que vous avez pris.
                 </p>
+
+                {/* Copier le lien d'invitation */}
+                <button 
+                  type="button"
+                  onClick={() => {
+                    const inviteUrl = `${window.location.origin}?invite=${event.code}`;
+                    navigator.clipboard.writeText(inviteUrl);
+                    alert("Lien d'invitation copié dans le presse-papiers !");
+                  }}
+                  className="btn btn-secondary w-full animate-fade-in"
+                  style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    gap: '0.5rem', 
+                    padding: '0.55rem', 
+                    fontSize: '0.8rem',
+                    background: 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    marginBottom: '1.25rem'
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                  <span>Inviter un ami</span>
+                </button>
                 
                 <div 
                   className="dropzone" 
@@ -690,11 +832,45 @@ export default function GuestPortal({ currentUser, event }) {
           <div className="main-col">
             <div className="glass-card">
               <div className="gallery-header">
-                <h2>{currentUser.isAnonymous ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>
+                <h2>{(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  {currentUser.isAnonymous ? "Galerie globale de l'album" : "Reconnaissance faciale instantanée"}
+                  {(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Galerie globale de l'album" : "Reconnaissance faciale instantanée"}
                 </span>
               </div>
+
+              {/* Info Banner suggesting face scan if not set */}
+              {(!member?.selfiePath || member.selfiePath.includes('default.jpg')) && !currentUser.isAnonymous && (
+                <div 
+                  className="ai-status-bar" 
+                  onClick={() => {
+                    setImageSrc(null);
+                    setDescriptor(null);
+                    setIsEditingFace(true);
+                  }}
+                  style={{ 
+                    marginTop: '1rem', 
+                    marginBottom: '1rem', 
+                    cursor: 'pointer', 
+                    background: 'rgba(201, 162, 39, 0.08)', 
+                    borderColor: 'rgba(201, 162, 39, 0.2)', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    padding: '0.75rem 1rem',
+                    borderRadius: '10px',
+                    transition: 'var(--transition-smooth)'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(201, 162, 39, 0.12)'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(201, 162, 39, 0.08)'}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Sparkles size={16} className="text-accent" />
+                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-main)' }}>
+                      Vous visualisez tout l'album. Activer le filtrage par reconnaissance faciale ➔
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {isLoading ? (
                 <div className="ai-status-bar">

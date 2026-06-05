@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2 } from 'lucide-react';
 import { detectAllFacesDescriptors, resizeImageToMax } from '../utils/faceApi';
 
-export default function OrganizerPortal({ event, currentUser }) {
+export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
   const [photos, setPhotos] = useState([]);
   const [guests, setGuests] = useState([]);
@@ -11,6 +11,61 @@ export default function OrganizerPortal({ event, currentUser }) {
 
   // Lightbox
   const [selectedPhoto, setSelectedPhoto] = useState(null);
+
+  // Settings states
+  const [eventName, setEventName] = useState(event.name || '');
+  const [eventType, setEventType] = useState(event.type || 'Mariage');
+  const [eventDate, setEventDate] = useState(event.date || '');
+  const [contributorsByDefault, setContributorsByDefault] = useState(event.contributorsByDefault === 1);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
+  const [settingsSuccess, setSettingsSuccess] = useState('');
+
+  useEffect(() => {
+    setEventName(event.name || '');
+    setEventType(event.type || 'Mariage');
+    setEventDate(event.date || '');
+    setContributorsByDefault(event.contributorsByDefault === 1);
+    setSettingsError('');
+    setSettingsSuccess('');
+  }, [event]);
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    setIsSavingSettings(true);
+    setSettingsError('');
+    setSettingsSuccess('');
+
+    try {
+      const res = await fetch(`/api/events/${event.id}/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: eventName,
+          type: eventType,
+          date: eventDate,
+          creatorId: currentUser.id,
+          contributorsByDefault
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        setSettingsSuccess('Paramètres de l\'événement mis à jour avec succès.');
+        if (onUpdateEvent) {
+          onUpdateEvent(data.event);
+        }
+        fetchStats(); // Update stats as contributor count might change
+      } else {
+        setSettingsError(data.error || 'Erreur lors de la mise à jour.');
+      }
+    } catch (err) {
+      console.error(err);
+      setSettingsError('Erreur de communication avec le serveur.');
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
 
   const fetchStats = async () => {
     try {
@@ -266,24 +321,115 @@ export default function OrganizerPortal({ event, currentUser }) {
             )}
           </div>
 
-          {/* Settings Box */}
+          {/* Paramètres de l'événement Form */}
           <div className="glass-card">
-            <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Settings size={18} className="text-cyan" /> Paramètres de partage
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Settings size={18} className="text-cyan" /> Configuration de l'événement
             </h3>
-            <div className="form-group">
-              <label>Code de partage Contributeur</label>
-              <input 
-                type="text" 
-                className="form-control" 
-                value={event.contributorCode}
-                style={{ textAlign: 'center', fontSize: '1.1rem', fontWeight: 600, letterSpacing: '0.05em' }}
-                readOnly
-              />
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.5rem' }}>
-                Partagez ce code avec vos amis ou photographes accrédités pour qu'ils puissent uploader leurs photos directement dans cet événement.
-              </p>
-            </div>
+            
+            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.0rem' }}>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Nom de l'événement</label>
+                <input 
+                  type="text" 
+                  className="form-control"
+                  value={eventName}
+                  onChange={(e) => setEventName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Type d'événement</label>
+                <select 
+                  className="form-control"
+                  value={eventType}
+                  onChange={(e) => setEventType(e.target.value)}
+                  style={{ width: '100%', background: 'transparent', color: 'var(--text-main)', border: '1px solid var(--glass-border)', padding: '0.6rem', borderRadius: '10px' }}
+                >
+                  <option value="Mariage" style={{ background: 'var(--bg-color)', color: 'var(--text-main)' }}>Mariage</option>
+                  <option value="Anniversaire" style={{ background: 'var(--bg-color)', color: 'var(--text-main)' }}>Anniversaire</option>
+                  <option value="Soirée" style={{ background: 'var(--bg-color)', color: 'var(--text-main)' }}>Soirée</option>
+                  <option value="Autre" style={{ background: 'var(--bg-color)', color: 'var(--text-main)' }}>Autre</option>
+                </select>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Date</label>
+                <input 
+                  type="date" 
+                  className="form-control"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.5rem 0' }}>
+                <input 
+                  type="checkbox" 
+                  id="contributors-default" 
+                  checked={contributorsByDefault}
+                  onChange={(e) => setContributorsByDefault(e.target.checked)}
+                  style={{ width: 'auto', cursor: 'pointer' }}
+                />
+                <label htmlFor="contributors-default" style={{ marginBottom: 0, cursor: 'pointer', fontSize: '0.85rem' }}>
+                  Tout le monde est contributeur par défaut
+                </label>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Code de partage Contributeur</label>
+                <input 
+                  type="text" 
+                  className="form-control" 
+                  value={event.contributorCode}
+                  style={{ textAlign: 'center', fontSize: '1rem', fontWeight: 600, letterSpacing: '0.05em', background: 'rgba(0,0,0,0.02)', marginBottom: '0.5rem' }}
+                  readOnly
+                />
+                
+                {/* Copier le lien d'invitation */}
+                <button 
+                  type="button"
+                  onClick={() => {
+                    const inviteUrl = `${window.location.origin}?invite=${event.code}`;
+                    navigator.clipboard.writeText(inviteUrl);
+                    alert("Lien d'invitation copié dans le presse-papiers !");
+                  }}
+                  className="btn btn-secondary w-full animate-fade-in"
+                  style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    gap: '0.5rem', 
+                    padding: '0.55rem', 
+                    fontSize: '0.8rem',
+                    background: 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                  <span>Copier le lien d'invitation</span>
+                </button>
+
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.5rem' }}>
+                  Partagez ce code ou copiez le lien d'invitation direct de l'événement.
+                </p>
+              </div>
+
+              {settingsError && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', margin: 0 }}>{settingsError}</p>}
+              {settingsSuccess && <p style={{ color: 'var(--color-success)', fontSize: '0.8rem', margin: 0 }}>{settingsSuccess}</p>}
+
+              <button type="submit" className="btn btn-cyan w-full" disabled={isSavingSettings} style={{ marginTop: '0.5rem' }}>
+                {isSavingSettings ? 'Enregistrement...' : 'Sauvegarder les paramètres'}
+              </button>
+            </form>
           </div>
 
         </div>

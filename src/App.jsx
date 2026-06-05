@@ -50,6 +50,61 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('gallery'); // gallery, lookup, contributors, organizer
   const [eventUserStatus, setEventUserStatus] = useState(null); // member details for active event
 
+  // Invitation Link States & Effects
+  const [inviteCode, setInviteCode] = useState(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get('invite');
+    if (code) {
+      setInviteCode(code.trim().toUpperCase());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (inviteCode && currentUser && !currentUser.isAnonymous) {
+      // Auto-join the event if user is logged in
+      async function autoJoin() {
+        try {
+          const res = await fetch('/api/events/join', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              code: inviteCode,
+              userId: currentUser.id
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            // Clean query param to avoid infinite loops
+            const url = new URL(window.location.href);
+            url.searchParams.delete('invite');
+            window.history.replaceState({}, '', url.pathname + url.search);
+            setInviteCode(null);
+
+            if (!data.configured) {
+              setConfigEvent(data.event);
+            } else {
+              setActiveEvent(data.event);
+            }
+          }
+        } catch (err) {
+          console.error('Error auto-joining event from invite link:', err);
+        }
+      }
+      autoJoin();
+    }
+  }, [inviteCode, currentUser]);
+
+  const handleCopyInviteLink = () => {
+    if (!activeEvent) return;
+    const inviteUrl = `${window.location.origin}?invite=${activeEvent.code}`;
+    navigator.clipboard.writeText(inviteUrl);
+    setCopiedInvite(true);
+    setTimeout(() => setCopiedInvite(false), 2000);
+  };
+
   // Dynamic SEO metadata updates (dynamic title & description updates for SPA routing)
   useEffect(() => {
     const path = window.location.pathname;
@@ -387,10 +442,24 @@ export default function App() {
           <NotFound onBack={() => window.location.href = '/'} />
         ) : !currentUser ? (
           /* Landing Page or Auth Screen when not logged in */
-          !showAuth ? (
+          (!showAuth && !inviteCode) ? (
             <LandingPage onStart={() => setShowAuth(true)} onLoginClick={() => setShowAuth(true)} />
           ) : (
-            <AuthScreen onLoginSuccess={setCurrentUser} onBack={() => setShowAuth(false)} />
+            <AuthScreen 
+              onLoginSuccess={(user) => {
+                setCurrentUser(user);
+                setShowAuth(false);
+              }} 
+              onBack={inviteCode ? null : () => setShowAuth(false)} 
+              inviteCode={inviteCode}
+              onCancelInvite={() => {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('invite');
+                window.history.replaceState({}, '', url.pathname + url.search);
+                setInviteCode(null);
+                setShowAuth(false);
+              }}
+            />
           )
         ) : configEvent ? (
           /* Facial & Profile Configuration for newly joined event */
@@ -416,16 +485,51 @@ export default function App() {
           /* Active Event Workspace */
           <div className="animate-fade-in">
             {/* Short Event Header Banner */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '1rem' }}>
-              <div className="brand-logo" style={{ width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0 }}>
-                {getEventIcon(activeEvent.type)}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div className="brand-logo" style={{ width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0 }}>
+                  {getEventIcon(activeEvent.type)}
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '1.35rem', margin: 0 }}>{activeEvent.name}</h2>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Le {new Date(activeEvent.date).toLocaleDateString()} • Code de ralliement : <strong>{activeEvent.code}</strong>
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 style={{ fontSize: '1.35rem', margin: 0 }}>{activeEvent.name}</h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Le {new Date(activeEvent.date).toLocaleDateString()} • Code de ralliement : <strong>{activeEvent.code}</strong>
-                </p>
-              </div>
+
+              {/* Invitation Link Button */}
+              {activeEvent && (activeEvent.creatorId === currentUser?.id || (eventUserStatus && eventUserStatus.isContributor)) && (
+                <button 
+                  onClick={handleCopyInviteLink}
+                  className="btn btn-secondary animate-fade-in"
+                  style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: '0.5rem', 
+                    padding: '0.5rem 1rem', 
+                    fontSize: '0.8rem',
+                    background: copiedInvite ? 'var(--color-success)' : 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    transition: 'var(--transition-smooth)'
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    {copiedInvite ? (
+                      <polyline points="20 6 9 17 4 12" />
+                    ) : (
+                      <>
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </>
+                    )}
+                  </svg>
+                  <span>{copiedInvite ? 'Lien copié !' : 'Inviter des amis'}</span>
+                </button>
+              )}
             </div>
 
             {/* Render Workspace Tab */}
@@ -443,7 +547,7 @@ export default function App() {
               <ContributorsList event={activeEvent} />
             )}
             {activeTab === 'organizer' && activeEvent.creatorId === currentUser.id && (
-              <OrganizerPortal event={activeEvent} currentUser={currentUser} />
+              <OrganizerPortal event={activeEvent} currentUser={currentUser} onUpdateEvent={setActiveEvent} />
             )}
           </div>
         )}

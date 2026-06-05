@@ -332,7 +332,7 @@ app.get('/api/events/my-events', async (req, res) => {
 
 // 4. Créer un Événement
 app.post('/api/events/create', async (req, res) => {
-  const { name, type, date, creatorId } = req.body;
+  const { name, type, date, creatorId, contributorsByDefault } = req.body;
 
   if (!name || !creatorId) {
     return res.status(400).json({ error: 'Nom de l\'événement et ID créateur requis' });
@@ -357,10 +357,11 @@ app.post('/api/events/create', async (req, res) => {
     const contributorCode = code + '-SHARE';
     const eventType = type || 'Mariage';
     const eventDate = date || new Date().toISOString().split('T')[0];
+    const contributorsByDefaultVal = contributorsByDefault ? 1 : 0;
 
     await db.run(
-      'INSERT INTO events (id, name, type, date, code, creatorId, contributorCode) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      eventId, name, eventType, eventDate, code, creatorId, contributorCode
+      'INSERT INTO events (id, name, type, date, code, creatorId, contributorCode, contributorsByDefault) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      eventId, name, eventType, eventDate, code, creatorId, contributorCode, contributorsByDefaultVal
     );
 
     // Auto register the creator as a member and contributor (use global profile if exists)
@@ -387,11 +388,66 @@ app.post('/api/events/create', async (req, res) => {
 
     res.json({
       success: true,
-      event: { id: eventId, name, type: eventType, date: eventDate, code, creatorId, contributorCode }
+      event: { id: eventId, name, type: eventType, date: eventDate, code, creatorId, contributorCode, contributorsByDefault: contributorsByDefaultVal }
     });
   } catch (error) {
     console.error('Error creating event:', error);
     res.status(500).json({ error: 'Erreur lors de la création de l\'événement' });
+  }
+});
+
+// 4b. Modifier un Événement (Par l'organisateur)
+app.post('/api/events/:eventId/update', async (req, res) => {
+  const { eventId } = req.params;
+  const { name, type, date, creatorId, contributorsByDefault } = req.body;
+
+  if (!name || !creatorId) {
+    return res.status(400).json({ error: 'Nom de l\'événement et ID créateur requis' });
+  }
+
+  try {
+    const db = getDB();
+
+    // Verify creator is indeed the creator
+    const event = await db.get('SELECT * FROM events WHERE id = ?', eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Événement introuvable' });
+    }
+
+    if (event.creatorId !== creatorId) {
+      return res.status(403).json({ error: 'Non autorisé' });
+    }
+
+    const contributorsByDefaultVal = contributorsByDefault ? 1 : 0;
+
+    await db.run(
+      `UPDATE events 
+       SET name = ?, type = ?, date = ?, contributorsByDefault = ? 
+       WHERE id = ?`,
+      name, type || event.type, date || event.date, contributorsByDefaultVal, eventId
+    );
+
+    // If contributorsByDefault value changed, sync the existing member roles
+    if (event.contributorsByDefault !== contributorsByDefaultVal) {
+      if (contributorsByDefaultVal === 1) {
+        // Promote all existing members to contributors
+        await db.run('UPDATE event_members SET isContributor = 1 WHERE eventId = ?', eventId);
+      } else {
+        // Demote everyone except the creator
+        await db.run('UPDATE event_members SET isContributor = 0 WHERE eventId = ? AND userId != ?', eventId, creatorId);
+      }
+    }
+
+    // Retrieve updated event details
+    const updatedEvent = await db.get('SELECT * FROM events WHERE id = ?', eventId);
+
+    res.json({
+      success: true,
+      event: updatedEvent
+    });
+  } catch (error) {
+    console.error('Error updating event:', error);
+    res.status(500).json({ error: 'Erreur lors de la mise à jour de l\'événement' });
   }
 });
 
@@ -444,10 +500,12 @@ app.post('/api/events/join', async (req, res) => {
       configured = true;
     }
 
+    const isContributorByDefault = event.contributorsByDefault ? 1 : 0;
+
     // Pre-add member as "pending" or "configured" based on global profile
     await db.run(
       'INSERT INTO event_members (eventId, userId, name, role, bio, isContributor, descriptor, selfiePath, isIdentifiable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      event.id, userId, memberName, memberRole, memberBio, 0, memberDescriptor, memberSelfiePath, memberIsIdentifiable
+      event.id, userId, memberName, memberRole, memberBio, isContributorByDefault, memberDescriptor, memberSelfiePath, memberIsIdentifiable
     );
 
     res.json({
@@ -487,7 +545,7 @@ app.get('/api/events/anonymous/:code', async (req, res) => {
 app.post('/api/events/join/config', async (req, res) => {
   const { eventId, userId, name, role, bio, selfie, descriptor, code, isIdentifiable } = req.body;
 
-  if (!eventId || !userId || !name || !descriptor || !selfie) {
+  if (!eventId || !userId || !name) {
     return res.status(400).json({ error: 'Paramètres requis manquants pour la configuration' });
   }
 
@@ -498,45 +556,59 @@ app.post('/api/events/join/config', async (req, res) => {
       return res.status(404).json({ error: 'Événement introuvable' });
     }
 
-    // Verify if face is already registered in this event specifically
-    const eventMembers = await db.all('SELECT * FROM event_members WHERE eventId = ? AND userId != ? AND descriptor IS NOT NULL', eventId, userId);
-    
-    for (const m of eventMembers) {
-      const storedDescriptor = JSON.parse(m.descriptor);
-      const distance = calculateDistance(storedDescriptor, descriptor);
-      if (distance < 0.45) {
-        return res.status(400).json({ error: 'Ce visage est déjà associé à un participant de cet événement.' });
+    let selfiePath = null;
+    let descriptorStr = null;
+
+    if (selfie && descriptor) {
+      // Verify if face is already registered in this event specifically
+      const eventMembers = await db.all('SELECT * FROM event_members WHERE eventId = ? AND userId != ? AND descriptor IS NOT NULL', eventId, userId);
+      
+      for (const m of eventMembers) {
+        const storedDescriptor = JSON.parse(m.descriptor);
+        const distance = calculateDistance(storedDescriptor, descriptor);
+        if (distance < 0.45) {
+          return res.status(400).json({ error: 'Ce visage est déjà associé à un participant de cet événement.' });
+        }
       }
+
+      // Save base64 selfie
+      const base64Data = selfie.replace(/^data:image\/\w+;base64,/, '');
+      const extension = selfie.split(';')[0].split('/')[1] || 'jpg';
+      const fileName = `${userId}_${eventId}.${extension}`;
+      const filePath = path.join(SELFIES_DIR, fileName);
+
+      await fs.writeFile(filePath, base64Data, { encoding: 'base64' });
+      selfiePath = `/uploads/selfies/${fileName}`;
+      descriptorStr = JSON.stringify(descriptor);
     }
-
-    // Save base64 selfie
-    const base64Data = selfie.replace(/^data:image\/\w+;base64,/, '');
-    const extension = selfie.split(';')[0].split('/')[1] || 'jpg';
-    const fileName = `${userId}_${eventId}.${extension}`;
-    const filePath = path.join(SELFIES_DIR, fileName);
-
-    await fs.writeFile(filePath, base64Data, { encoding: 'base64' });
 
     // Check if contributor code matches event contributor code
     const isContributor = code && code.trim().toUpperCase() === event.contributorCode.toUpperCase();
 
     // Check if member exists
-    const existingMember = await db.get('SELECT 1 FROM event_members WHERE eventId = ? AND userId = ?', eventId, userId);
+    const existingMember = await db.get('SELECT * FROM event_members WHERE eventId = ? AND userId = ?', eventId, userId);
     
-    const descriptorStr = JSON.stringify(descriptor);
-    const selfiePath = `/uploads/selfies/${fileName}`;
     const memberRole = role || 'Invité';
     const memberBio = bio || '';
-    const contributorStatus = isContributor || (event.creatorId === userId) ? 1 : 0;
+    const contributorStatus = isContributor || (event.creatorId === userId) || (event.contributorsByDefault === 1) ? 1 : 0;
     const identifiableVal = isIdentifiable ? 1 : 0;
 
     if (existingMember) {
-      await db.run(
-        `UPDATE event_members 
-         SET name = ?, role = ?, bio = ?, isContributor = ?, descriptor = ?, selfiePath = ?, isIdentifiable = ? 
-         WHERE eventId = ? AND userId = ?`,
-        name, memberRole, memberBio, contributorStatus, descriptorStr, selfiePath, identifiableVal, eventId, userId
-      );
+      if (selfiePath && descriptorStr) {
+        await db.run(
+          `UPDATE event_members 
+           SET name = ?, role = ?, bio = ?, isContributor = ?, descriptor = ?, selfiePath = ?, isIdentifiable = ? 
+           WHERE eventId = ? AND userId = ?`,
+          name, memberRole, memberBio, contributorStatus, descriptorStr, selfiePath, identifiableVal, eventId, userId
+        );
+      } else {
+        await db.run(
+          `UPDATE event_members 
+           SET name = ?, role = ?, bio = ?, isContributor = ?, isIdentifiable = ? 
+           WHERE eventId = ? AND userId = ?`,
+          name, memberRole, memberBio, contributorStatus, identifiableVal, eventId, userId
+        );
+      }
     } else {
       await db.run(
         `INSERT INTO event_members (eventId, userId, name, role, bio, isContributor, descriptor, selfiePath, isIdentifiable) 
@@ -546,12 +618,24 @@ app.post('/api/events/join/config', async (req, res) => {
     }
 
     // Also update/set user's global Face ID profile
-    await db.run(
-      `UPDATE users 
-       SET name = ?, role = ?, bio = ?, descriptor = ?, selfiePath = ?, isIdentifiable = ? 
-       WHERE id = ?`,
-      name, role || '', bio || '', descriptorStr, selfiePath, identifiableVal, userId
-    );
+    if (selfiePath && descriptorStr) {
+      await db.run(
+        `UPDATE users 
+         SET name = ?, role = ?, bio = ?, descriptor = ?, selfiePath = ?, isIdentifiable = ? 
+         WHERE id = ?`,
+        name, role || '', bio || '', descriptorStr, selfiePath, identifiableVal, userId
+      );
+    } else {
+      await db.run(
+        `UPDATE users 
+         SET name = ?, role = ?, bio = ?, isIdentifiable = ? 
+         WHERE id = ?`,
+        name, role || '', bio || '', identifiableVal, userId
+      );
+    }
+
+    // Retrieve updated/inserted member details to return correct selfiePath
+    const updatedMember = await db.get('SELECT * FROM event_members WHERE eventId = ? AND userId = ?', eventId, userId);
 
     res.json({
       success: true,
@@ -561,9 +645,9 @@ app.post('/api/events/join/config', async (req, res) => {
         name,
         role: memberRole,
         bio: memberBio,
-        isContributor: contributorStatus === 1,
-        selfiePath,
-        isIdentifiable: identifiableVal === 1
+        isContributor: updatedMember.isContributor === 1,
+        selfiePath: updatedMember.selfiePath,
+        isIdentifiable: updatedMember.isIdentifiable === 1
       }
     });
   } catch (error) {
@@ -721,16 +805,21 @@ app.get('/api/guest-photos/:eventId/:userId', async (req, res) => {
     const db = getDB();
 
     const member = await db.get('SELECT * FROM event_members WHERE eventId = ? AND userId = ?', eventId, userId);
-    if (!member || !member.descriptor) {
-      return res.status(404).json({ error: 'Profil de membre non configuré pour cet événement' });
+    if (!member) {
+      return res.status(404).json({ error: 'Membre non trouvé dans cet événement' });
+    }
+
+    // Filter event photos
+    const eventPhotos = await db.all('SELECT * FROM photos WHERE eventId = ?', eventId);
+
+    // If the member has no face descriptor, return all photos of the event
+    if (!member.descriptor) {
+      return res.json({ success: true, photos: eventPhotos });
     }
 
     const memberDescriptor = JSON.parse(member.descriptor);
     const matchingPhotos = [];
     const threshold = 0.45; // Stricter matching threshold
-
-    // Filter event photos
-    const eventPhotos = await db.all('SELECT * FROM photos WHERE eventId = ?', eventId);
 
     for (const photo of eventPhotos) {
       let matched = false;
@@ -779,7 +868,8 @@ app.get('/api/events/:eventId/public-photos', async (req, res) => {
       filename: p.filename,
       uploadedBy: p.uploadedBy,
       uploaderName: p.uploaderName,
-      uploadedAt: p.uploadedAt
+      uploadedAt: p.uploadedAt,
+      faces: p.faces ? JSON.parse(p.faces) : []
     }));
 
     res.json({ success: true, photos: formattedPhotos });
