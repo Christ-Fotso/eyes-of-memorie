@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark } from 'lucide-react';
-import { useUser, useAuth } from '@clerk/clerk-react';
+import { useUser, useAuth, AuthenticateWithRedirectCallback } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
 import EventSelector from './components/EventSelector';
@@ -181,6 +181,7 @@ export default function App() {
 
   return (
     <div className="app-container">
+      <AuthenticateWithRedirectCallback />
       {/* Background glowing atmospheres */}
       <div className="glowing-bg-orbs">
         <div className="orb orb-1"></div>
