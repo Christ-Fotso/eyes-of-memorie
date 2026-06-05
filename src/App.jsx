@@ -9,6 +9,7 @@ import GuestPortal from './components/GuestPortal';
 import GuestLookup from './components/GuestLookup';
 import ContributorsList from './components/ContributorsList';
 import OrganizerPortal from './components/OrganizerPortal';
+import LandingPage from './components/LandingPage';
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -27,6 +28,7 @@ export default function App() {
       return null;
     }
   });
+  const [showAuth, setShowAuth] = useState(false);
   
   // Event Session
   const [activeEvent, setActiveEvent] = useState(() => {
@@ -165,6 +167,7 @@ export default function App() {
     setActiveEvent(null);
     setConfigEvent(null);
     setActiveTab('gallery');
+    setShowAuth(false);
   };
 
   const getEventIcon = (type) => {
@@ -270,8 +273,15 @@ export default function App() {
 
       {/* 2. Main Content */}
       <main className="main-content">
-        {!modelsLoaded ? (
-          /* Sleek loading state while models initialize */
+        {!currentUser ? (
+          /* Landing Page or Auth Screen when not logged in */
+          !showAuth ? (
+            <LandingPage onStart={() => setShowAuth(true)} onLoginClick={() => setShowAuth(true)} />
+          ) : (
+            <AuthScreen onLoginSuccess={setCurrentUser} onBack={() => setShowAuth(false)} />
+          )
+        ) : !modelsLoaded ? (
+          /* Brief loading state while models finish loading in background (only shown if user logged in extremely fast) */
           <div 
             style={{ 
               display: 'flex', 
@@ -299,17 +309,11 @@ export default function App() {
                 <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Eyes of Memorie</h2>
                 <div className="ai-status-bar" style={{ marginBottom: 0, justifyContent: 'center' }}>
                   <div className="loader-spinner"></div>
-                  <span>Chargement des réseaux neuronaux de détection faciale...</span>
+                  <span>Chargement final des réseaux neuronaux...</span>
                 </div>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '1rem' }}>
-                  Cette opération s'effectue entièrement en local dans votre navigateur.
-                </p>
               </div>
             )}
           </div>
-        ) : !currentUser ? (
-          /* User Authentication Screen */
-          <AuthScreen onLoginSuccess={setCurrentUser} />
         ) : configEvent ? (
           /* Facial & Profile Configuration for newly joined event */
           <JoinEventConfig 

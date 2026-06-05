@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Sparkles, Mail, Lock, User, LogIn, UserPlus } from 'lucide-react';
+import { Sparkles, Mail, Lock, User, LogIn, UserPlus, ArrowLeft } from 'lucide-react';
 import { useClerk } from '@clerk/clerk-react';
 
-export default function AuthScreen({ onLoginSuccess }) {
+export default function AuthScreen({ onLoginSuccess, onBack }) {
   const clerk = useClerk();
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
@@ -100,6 +100,26 @@ export default function AuthScreen({ onLoginSuccess }) {
   return (
     <div className="auth-container animate-fade-in" style={{ maxWidth: '420px', margin: '4rem auto 0 auto' }}>
       <div className="glass-card">
+        {onBack && (
+          <button 
+            type="button" 
+            onClick={onBack} 
+            style={{ 
+              background: 'none', 
+              border: 'none', 
+              color: 'var(--text-muted)', 
+              cursor: 'pointer', 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '0.4rem',
+              fontSize: '0.85rem',
+              marginBottom: '1.5rem',
+              padding: 0
+            }}
+          >
+            <ArrowLeft size={16} /> Retour à l'accueil
+          </button>
+        )}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div className="brand-logo" style={{ width: '50px', height: '50px', borderRadius: '14px', margin: '0 auto 1rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
