@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark } from 'lucide-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
 import EventSelector from './components/EventSelector';
@@ -10,6 +11,9 @@ import ContributorsList from './components/ContributorsList';
 import OrganizerPortal from './components/OrganizerPortal';
 
 export default function App() {
+  const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
+  const { signOut } = useAuth();
+
   // Global App States
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [loadingError, setLoadingError] = useState(null);
@@ -59,6 +63,48 @@ export default function App() {
     }
   }, [activeEvent]);
 
+  // Synchroniser l'utilisateur Clerk avec la base de données locale
+  useEffect(() => {
+    async function syncClerkUser() {
+      if (isSignedIn && user) {
+        if (!currentUser || currentUser.id !== user.id) {
+          try {
+            const email = user.primaryEmailAddress?.emailAddress || '';
+            const name = user.fullName || '';
+            const username = user.username || email.split('@')[0] || `user_${user.id}`;
+            
+            const response = await fetch('/api/auth/clerk-sync', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: user.id,
+                username,
+                email,
+                name
+              })
+            });
+            const data = await response.json();
+            if (data.success) {
+              setCurrentUser(data.user);
+            }
+          } catch (error) {
+            console.error('Clerk synchronization failed:', error);
+          }
+        }
+      }
+    }
+    if (isUserLoaded) {
+      syncClerkUser();
+    }
+  }, [isSignedIn, user, isUserLoaded, currentUser]);
+
+  // Déconnexion locale si l'utilisateur s'est déconnecté de Clerk
+  useEffect(() => {
+    if (isUserLoaded && !isSignedIn && currentUser?.isClerk) {
+      handleLogout();
+    }
+  }, [isUserLoaded, isSignedIn, currentUser]);
+
   // Initialize face-api models
   useEffect(() => {
     async function init() {
@@ -107,7 +153,14 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (currentUser?.isClerk) {
+      try {
+        await signOut();
+      } catch (err) {
+        console.error("Clerk signout error:", err);
+      }
+    }
     setCurrentUser(null);
     setActiveEvent(null);
     setConfigEvent(null);
@@ -142,8 +195,8 @@ export default function App() {
               setConfigEvent(null);
             }
           }}>
-            <div className="brand-logo">
-              <Sparkles size={20} color="#fff" />
+            <div className="brand-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             <span className="brand-name">Eyes of Memorie</span>
           </div>
@@ -232,8 +285,8 @@ export default function App() {
               gap: '1.5rem'
             }}
           >
-            <div className="brand-logo" style={{ width: '60px', height: '60px', borderRadius: '16px' }}>
-              <Sparkles size={32} color="#fff" />
+            <div className="brand-logo" style={{ width: '60px', height: '60px', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
             
             {loadingError ? (

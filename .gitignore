@@ -29,3 +29,7 @@ server/database.json
 server/database.json.bak
 server/uploads
 
+# Secrets and Environment Config
+.env
+
+

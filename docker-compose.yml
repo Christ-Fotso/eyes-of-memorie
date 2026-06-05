@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: christfotso/eyes-of-memorie:latest
+    container_name: eyes-of-memorie-local
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+    volumes:
+      - ./server/database.db:/app/server/database.db
+      - ./server/uploads:/app/server/uploads
+    restart: unless-stopped

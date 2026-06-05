@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Sparkles, Mail, Lock, User, LogIn, UserPlus } from 'lucide-react';
+import { useClerk } from '@clerk/clerk-react';
 
 export default function AuthScreen({ onLoginSuccess }) {
+  const clerk = useClerk();
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -10,6 +12,22 @@ export default function AuthScreen({ onLoginSuccess }) {
   const [isLoading, setIsLoading] = useState(false);
   const [guestEventCode, setGuestEventCode] = useState('');
   const [guestError, setGuestError] = useState('');
+
+  const handleGoogleSignIn = () => {
+    clerk.authenticateWithRedirect({
+      strategy: 'oauth_google',
+      redirectUrl: window.location.origin,
+      redirectUrlComplete: window.location.origin
+    });
+  };
+
+  const handleAppleSignIn = () => {
+    clerk.authenticateWithRedirect({
+      strategy: 'oauth_apple',
+      redirectUrl: window.location.origin,
+      redirectUrlComplete: window.location.origin
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,8 +91,8 @@ export default function AuthScreen({ onLoginSuccess }) {
     <div className="auth-container animate-fade-in" style={{ maxWidth: '420px', margin: '4rem auto 0 auto' }}>
       <div className="glass-card">
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div className="brand-logo" style={{ width: '50px', height: '50px', borderRadius: '14px', margin: '0 auto 1rem auto' }}>
-            <Sparkles size={26} color="#fff" />
+          <div className="brand-logo" style={{ width: '50px', height: '50px', borderRadius: '14px', margin: '0 auto 1rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
           <h1 style={{ fontSize: '2rem', marginBottom: '0.25rem' }}>Eyes of Memorie</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
@@ -150,29 +168,88 @@ export default function AuthScreen({ onLoginSuccess }) {
           </button>
         </form>
 
-        <div style={{ marginTop: '1.5rem', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', margin: '1.5rem 0', gap: '0.75rem' }}>
+          <div style={{ flex: 1, height: '1px', background: 'var(--glass-border)' }}></div>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>ou</span>
+          <div style={{ flex: 1, height: '1px', background: 'var(--glass-border)' }}></div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button 
+            type="button" 
+            onClick={handleGoogleSignIn} 
+            className="btn btn-secondary google-btn" 
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              gap: '0.6rem',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              color: '#fff',
+              fontWeight: '500',
+              cursor: 'pointer',
+              flex: 1
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+            </svg>
+            Google
+          </button>
+
+          <button 
+            type="button" 
+            onClick={handleAppleSignIn} 
+            className="btn btn-secondary apple-btn" 
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              gap: '0.6rem',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              color: '#fff',
+              fontWeight: '500',
+              cursor: 'pointer',
+              flex: 1
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.82zM15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.21.67-2.93 1.49-.62.69-1.16 1.84-1.01 2.96 1.12.09 2.26-.57 2.95-1.39z" fill="#FFFFFF"/>
+            </svg>
+            Apple
+          </button>
+        </div>
+
+        <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.35rem', width: '100%', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
           {isLogin ? (
-            <span>
-              Nouveau sur la plateforme ?{' '}
+            <>
+              <span>Nouveau sur la plateforme ?</span>
               <button 
+                type="button"
                 className="btn-link" 
                 style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600, padding: 0 }}
                 onClick={() => { setIsLogin(false); setErrorMsg(''); }}
               >
                 Créer un compte
               </button>
-            </span>
+            </>
           ) : (
-            <span>
-              Vous avez déjà un compte ?{' '}
+            <>
+              <span>Vous avez déjà un compte ?</span>
               <button 
+                type="button"
                 className="btn-link" 
                 style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600, padding: 0 }}
                 onClick={() => { setIsLogin(true); setErrorMsg(''); }}
               >
                 Se connecter
               </button>
-            </span>
+            </>
           )}
         </div>
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { hashPassword, verifyPassword } from './db.js';
+import { initDB, getDB, hashPassword, verifyPassword } from './db.js';
 
 test('Password Hashing and Verification Tests', async (t) => {
   await t.test('should successfully hash and verify a password', () => {
@@ -29,3 +29,52 @@ test('Password Hashing and Verification Tests', async (t) => {
     assert.strictEqual(verifyPassword(null, hashed), false, 'Should fail verification for null password input');
   });
 });
+
+test('Database User and Clerk Sync Operations', async (t) => {
+  // Ensure database is initialized
+  await initDB();
+  const db = getDB();
+
+  const testClerkId = 'test_clerk_user_' + Date.now();
+
+  await t.test('should successfully insert a new Clerk user', async () => {
+    const username = 'test_clerk_username';
+    const email = 'clerk_test@example.com';
+    const name = 'Test Clerk Name';
+    const dummyPassword = hashPassword('dummy_pass');
+
+    // Simulate insert from clerk-sync
+    await db.run(
+      'INSERT INTO users (id, username, email, password, name) VALUES (?, ?, ?, ?, ?)',
+      testClerkId, username, email, dummyPassword, name
+    );
+
+    // Verify insertion
+    const user = await db.get('SELECT * FROM users WHERE id = ?', testClerkId);
+    assert.ok(user, 'User should exist in database');
+    assert.strictEqual(user.username, username, 'Username should match');
+    assert.strictEqual(user.email, email, 'Email should match');
+    assert.strictEqual(user.name, name, 'Name should match');
+  });
+
+  await t.test('should successfully update an existing Clerk user', async () => {
+    const updatedUsername = 'test_clerk_updated';
+    const updatedEmail = 'clerk_updated@example.com';
+    const updatedName = 'Test Clerk Updated Name';
+
+    await db.run(
+      'UPDATE users SET username = ?, email = ?, name = ? WHERE id = ?',
+      updatedUsername, updatedEmail, updatedName, testClerkId
+    );
+
+    // Verify updates
+    const user = await db.get('SELECT * FROM users WHERE id = ?', testClerkId);
+    assert.strictEqual(user.username, updatedUsername, 'Username should be updated');
+    assert.strictEqual(user.email, updatedEmail, 'Email should be updated');
+    assert.strictEqual(user.name, updatedName, 'Name should be updated');
+  });
+
+  // Cleanup test user
+  await db.run('DELETE FROM users WHERE id = ?', testClerkId);
+});
+

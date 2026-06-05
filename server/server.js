@@ -74,6 +74,70 @@ const upload = multer({ storage });
  * -------------------------------------------------------------
  */
 
+// Route de synchronisation Clerk
+app.post('/api/auth/clerk-sync', async (req, res) => {
+  const { id, username, email, name } = req.body;
+
+  if (!id) {
+    return res.status(400).json({ error: 'ID Clerk requis' });
+  }
+
+  try {
+    const db = getDB();
+
+    // Check if user already exists
+    const user = await db.get('SELECT * FROM users WHERE id = ?', id);
+
+    if (user) {
+      // User exists, let's update their details if needed
+      await db.run(
+        'UPDATE users SET username = ?, email = ?, name = ? WHERE id = ?',
+        username || user.username,
+        email || user.email,
+        name || user.name || '',
+        id
+      );
+      
+      const updatedUser = await db.get('SELECT id, username, email, name FROM users WHERE id = ?', id);
+      return res.json({
+        success: true,
+        user: {
+          id: updatedUser.id,
+          username: updatedUser.username,
+          email: updatedUser.email,
+          name: updatedUser.name,
+          isClerk: true
+        }
+      });
+    } else {
+      // User does not exist, let's insert them
+      const dummyPassword = hashPassword(Math.random().toString() + Date.now().toString());
+      await db.run(
+        'INSERT INTO users (id, username, email, password, name) VALUES (?, ?, ?, ?, ?)',
+        id,
+        username || `user_${id}`,
+        email || '',
+        dummyPassword,
+        name || ''
+      );
+
+      return res.json({
+        success: true,
+        user: { 
+          id, 
+          username: username || `user_${id}`, 
+          email: email || '', 
+          name: name || '',
+          isClerk: true 
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Clerk sync error:', error);
+    res.status(500).json({ error: 'Erreur lors de la synchronisation de l\'utilisateur' });
+  }
+});
+
 // 1. Inscription Utilisateur
 app.post('/api/auth/register', async (req, res) => {
   const { username, email, password } = req.body;
