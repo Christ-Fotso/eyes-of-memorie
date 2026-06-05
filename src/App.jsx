@@ -181,7 +181,7 @@ export default function App() {
 
   return (
     <div className="app-container">
-      <AuthenticateWithRedirectCallback />
+      <AuthenticateWithRedirectCallback signInForceRedirectUrl="/" signUpForceRedirectUrl="/" signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/" />
       {/* Background glowing atmospheres */}
       <div className="glowing-bg-orbs">
         <div className="orb orb-1"></div>
