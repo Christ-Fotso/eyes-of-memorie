@@ -1,81 +1,87 @@
 import React from 'react';
-import { Sparkles, Camera, Users, Shield, ArrowRight, Heart, Gift, GlassWater, ChevronRight, User } from 'lucide-react';
+import { Sparkles, Camera, Users, Shield, ArrowRight, Heart, Gift, GlassWater, User } from 'lucide-react';
 
 export default function LandingPage({ onStart, onLoginClick }) {
   return (
-    <div className="landing-container animate-fade-in" style={{ color: 'var(--text-main)', paddingBottom: '4rem' }}>
-      
-      {/* Header / Top Navigation */}
+    <div className="landing-container">
+
+      {/* ── Animated background blobs (subtle, CSS-only) ── */}
+      <div className="landing-blobs" aria-hidden="true">
+        <div className="blob blob-1" />
+        <div className="blob blob-2" />
+        <div className="blob blob-3" />
+      </div>
+
+      {/* ── Sticky Navbar ── */}
       <header className="landing-header">
-        <div className="brand" onClick={onStart}>
+        <div className="brand" onClick={onStart} role="button" tabIndex={0}>
           <div className="brand-logo" style={{ overflow: 'hidden' }}>
             <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
           <span className="brand-name">Eyes of Memorie</span>
         </div>
-        
+
         <nav className="landing-nav">
           <a href="#about" className="landing-nav-link">À propos</a>
-          <button 
-            onClick={onLoginClick} 
-            className="btn btn-secondary landing-login-btn"
-          >
-            <User size={16} />
+          <button onClick={onLoginClick} className="btn btn-secondary landing-login-btn" id="landing-login-btn">
+            <User size={15} />
             <span className="login-btn-text">Se connecter</span>
           </button>
         </nav>
       </header>
 
-      {/* Hero Section */}
+      {/* ── Hero Section ── */}
       <section className="hero-wrapper">
+        {/* Left: Text */}
         <div className="hero-text-content">
+          <div className="hero-badge">
+            <Sparkles size={12} />
+            Reconnaissance IA 100&nbsp;% locale
+          </div>
+
           <h1 className="hero-title">
-            Chaque visage raconte une histoire.<br />
-            Retrouvez vos souvenirs en un regard.
+            Retrouvez vos photos en un seul regard.
           </h1>
+
           <p className="hero-description">
-            Eyes of Memorie est une galerie photo collaborative intelligente. Rejoignez un événement, partagez vos clichés et laissez notre IA locale retrouver instantanément toutes les photos où vous apparaissez.
+            Galerie photo collaborative intelligente pour vos événements.
+            Partagez, contribuez, et retrouvez instantanément chaque cliché où vous apparaissez.
           </p>
+
           <div className="hero-actions">
-            <button onClick={onStart} className="btn" style={{ padding: '0.9rem 2rem', fontSize: '1rem', boxShadow: '0 4px 20px rgba(139, 92, 246, 0.4)' }}>
-              Commencer maintenant <ArrowRight size={18} />
+            <button onClick={onStart} className="hero-btn-primary" id="hero-cta-primary">
+              Commencer <ArrowRight size={15} />
             </button>
-            <a href="#about" className="btn btn-secondary" style={{ padding: '0.9rem 2rem', fontSize: '1rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+            <a href="#about" className="hero-btn-outline" id="hero-cta-discover">
               Découvrir
             </a>
           </div>
         </div>
 
+        {/* Right: Phone mockup */}
         <div className="hero-mockup-content">
-          <div style={{
-            position: 'absolute',
-            width: '280px',
-            height: '280px',
-            background: 'radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%)',
-            filter: 'blur(30px)',
-            zIndex: -1
-          }}></div>
-          
           <div className="mockup-container">
             <div className="mockup-screen">
+              {/* Camera / scan zone */}
               <div className="mockup-camera-view">
-                <div className="mockup-scan-line"></div>
+                <div className="mockup-scan-line" />
                 <div className="mockup-face-frame">
                   <div className="mockup-scan-target">👤</div>
                 </div>
                 <div className="mockup-detected-badge">
-                  <span>✨ Reconnaissance en cours...</span>
+                  <span>✨ Reconnaissance en cours…</span>
                 </div>
               </div>
+              {/* Gallery mini */}
               <div className="mockup-gallery-view">
-                <div className="mockup-gallery-title">Photos Identifiées</div>
+                <div className="mockup-gallery-title">Photos identifiées</div>
                 <div className="mockup-gallery-grid">
-                  <div className="mockup-gallery-item matched"></div>
-                  <div className="mockup-gallery-item matched"></div>
-                  <div className="mockup-gallery-item"></div>
-                  <div className="mockup-gallery-item matched"></div>
-                  <div className="mockup-gallery-item"></div>
-                  <div className="mockup-gallery-item matched"></div>
+                  <div className="mockup-gallery-item matched" />
+                  <div className="mockup-gallery-item matched" />
+                  <div className="mockup-gallery-item" />
+                  <div className="mockup-gallery-item matched" />
+                  <div className="mockup-gallery-item" />
+                  <div className="mockup-gallery-item matched" />
                 </div>
               </div>
             </div>
@@ -83,166 +89,135 @@ export default function LandingPage({ onStart, onLoginClick }) {
         </div>
       </section>
 
-      {/* Decorative Mockup Section */}
-      <section style={{ padding: '0 1.5rem 4rem 1.5rem', maxWidth: '1000px', margin: '0 auto' }}>
-        <div className="glass-card" style={{
-          borderRadius: '20px',
-          padding: '1.5rem',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.5)',
-          overflow: 'hidden',
-          background: 'rgba(15, 10, 30, 0.4)'
-        }}>
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-            <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ef4444' }}></span>
-            <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f59e0b' }}></span>
-            <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#10b981' }}></span>
-          </div>
-          
-          <div style={{
-            background: 'rgba(7, 5, 15, 0.8)',
-            borderRadius: '12px',
-            padding: '2rem',
-            textAlign: 'center',
-            minHeight: '260px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            border: '1px solid rgba(255, 255, 255, 0.03)'
-          }}>
-            <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(236, 72, 153, 0.1)', padding: '0.6rem 1.2rem', borderRadius: '10px', border: '1px solid rgba(236, 72, 153, 0.2)' }}>
-                <Heart size={18} className="text-accent" /> <span>Mariage de Sophie & Pierre</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(6, 182, 212, 0.1)', padding: '0.6rem 1.2rem', borderRadius: '10px', border: '1px solid rgba(6, 182, 212, 0.2)' }}>
-                <Gift size={18} className="text-secondary" /> <span>30 ans de Thomas</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(139, 92, 246, 0.1)', padding: '0.6rem 1.2rem', borderRadius: '10px', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
-                <GlassWater size={18} className="text-primary" /> <span>Soirée d'entreprise</span>
-              </div>
-            </div>
-            
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', maxWidth: '500px', margin: '0 auto' }}>
-              L'organisateur génère un code unique. Les participants scannent ou rejoignent l'album, et toutes les photos prises lors de la soirée sont automatiquement triées pour chaque invité.
-            </p>
-          </div>
+      {/* ── Use cases pills ── */}
+      <div className="use-cases-row">
+        <div className="use-case-pill">
+          <Heart size={14} /> Mariages
         </div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" style={{
-        padding: '5rem 1.5rem',
-        maxWidth: '1000px',
-        margin: '0 auto',
-        borderTop: '1px solid var(--glass-border)'
-      }}>
-        <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-          <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.75rem' }}>Fonctionnalités Clés</h2>
-          <p style={{ color: 'var(--text-muted)', maxWidth: '500px', margin: '0 auto' }}>Découvrez comment notre technologie simplifie le partage et la récupération de vos photos.</p>
+        <div className="use-case-pill">
+          <Gift size={14} /> Anniversaires
         </div>
-
-        <div className="portals-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
-          {/* Feature 1 */}
-          <div className="glass-card portal-card" style={{ padding: '2rem', textAlign: 'left' }}>
-            <div className="brand-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', marginBottom: '1.5rem', background: 'rgba(139, 92, 246, 0.15)', color: 'var(--color-primary)' }}>
-              <Camera size={22} />
-            </div>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Reconnaissance IA Locale</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5' }}>
-              Notre intelligence artificielle s'exécute directement dans votre navigateur. Vos visages ne sont jamais envoyés à des serveurs tiers ou des géants du cloud.
-            </p>
-          </div>
-
-          {/* Feature 2 */}
-          <div className="glass-card portal-card" style={{ padding: '2rem', textAlign: 'left' }}>
-            <div className="brand-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', marginBottom: '1.5rem', background: 'rgba(6, 182, 212, 0.15)', color: 'var(--color-secondary)' }}>
-              <Users size={22} />
-            </div>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Partage Collaboratif</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5' }}>
-              Chaque invité peut devenir contributeur et téléverser ses propres clichés. Fini le partage fastidieux des photos sur plusieurs groupes de messagerie.
-            </p>
-          </div>
-
-          {/* Feature 3 */}
-          <div className="glass-card portal-card" style={{ padding: '2rem', textAlign: 'left' }}>
-            <div className="brand-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', marginBottom: '1.5rem', background: 'rgba(236, 72, 153, 0.15)', color: 'var(--color-accent)' }}>
-              <Shield size={22} />
-            </div>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Respect de la Vie Privée</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5' }}>
-              Activez ou désactivez l'option "Identifiable par autrui". Si vous choisissez de rester discret, les autres invités ne pourront pas rechercher votre profil.
-            </p>
-          </div>
+        <div className="use-case-pill">
+          <GlassWater size={14} /> Soirées d'entreprise
         </div>
-      </section>
-
-      {/* About Section */}
-      <section id="about" style={{
-        padding: '5rem 1.5rem',
-        maxWidth: '800px',
-        margin: '0 auto',
-        borderTop: '1px solid var(--glass-border)',
-        textAlign: 'center'
-      }}>
-        <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '1.5rem' }}>À propos de Eyes of Memorie</h2>
-        <div className="glass-card" style={{ padding: '2.5rem', textAlign: 'left', lineHeight: '1.7' }}>
-          <p style={{ marginBottom: '1.25rem' }}>
-            <strong>Eyes of Memorie</strong> est né d'un constat simple : lors d'un grand événement (mariage, fête de famille, anniversaire), des centaines de superbes photos sont prises par les invités, mais finissent souvent oubliées dans les téléphones sans jamais être partagées avec les personnes concernées.
-          </p>
-          <p style={{ marginBottom: '1.25rem' }}>
-            Notre solution permet à l'organisateur de créer un album photo partagé en ligne en quelques clics. Grâce à l'intégration des modèles de réseaux neuronaux locaux dans le navigateur, chaque participant peut simplement uploader une photo de son visage (ou selfie) pour retrouver instantanément tous les clichés de l'événement où il figure.
-          </p>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-            Le projet est pensé pour allier la puissance de la détection faciale moderne à une politique stricte de confidentialité des données personnelles.
-          </p>
-        </div>
-      </section>
-
-      {/* Privacy & Technology Note (Moved from Hero to the End) */}
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: '2rem', marginBottom: '1rem' }}>
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          background: 'rgba(139, 92, 246, 0.1)',
-          border: '1px solid rgba(139, 92, 246, 0.2)',
-          borderRadius: '30px',
-          padding: '0.5rem 1.25rem',
-          fontSize: '0.85rem',
-          fontWeight: 600,
-          color: '#c084fc'
-        }}>
-          <Sparkles size={16} /> Reconnaissance Faciale IA 100% Locale
+        <div className="use-case-pill">
+          <Camera size={14} /> Baptêmes & galas
         </div>
       </div>
 
-      {/* CTA Section */}
-      <section style={{
-        textAlign: 'center',
-        padding: '4rem 1.5rem',
-        maxWidth: '600px',
-        margin: '0 auto'
-      }}>
-        <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '1rem' }}>Prêt à capturer vos souvenirs ?</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>Rejoignez un événement ou commencez à créer vos propres galeries intelligentes dès aujourd'hui.</p>
-        <button onClick={onStart} className="btn" style={{ padding: '1rem 2.5rem', fontSize: '1.05rem', margin: '0 auto', display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-          Créer un compte ou Se connecter <ChevronRight size={18} />
+      {/* ── Features Section — horizontal scroll on mobile ── */}
+      <section className="features-section" id="features">
+        <div className="features-section-header">
+          <h2>Pourquoi Eyes of Memorie&nbsp;?</h2>
+          <p>Tout ce dont vous avez besoin pour ne rater aucun souvenir.</p>
+        </div>
+
+        <div className="features-track">
+          {/* Card 1 */}
+          <div className="feature-card">
+            <div className="feature-icon-wrap" style={{ background: 'rgba(124, 58, 237, 0.08)', color: '#7c3aed' }}>
+              <Camera size={20} />
+            </div>
+            <h3>IA 100 % Locale</h3>
+            <p>
+              La reconnaissance faciale s'exécute dans votre navigateur.
+              Aucun visage n'est envoyé vers un serveur externe.
+            </p>
+          </div>
+
+          {/* Card 2 */}
+          <div className="feature-card">
+            <div className="feature-icon-wrap" style={{ background: 'rgba(8, 145, 178, 0.08)', color: '#0891b2' }}>
+              <Users size={20} />
+            </div>
+            <h3>Partage Collaboratif</h3>
+            <p>
+              Chaque invité peut uploader ses photos. Tout le monde profite
+              du contenu sans partage fastidieux par messagerie.
+            </p>
+          </div>
+
+          {/* Card 3 */}
+          <div className="feature-card">
+            <div className="feature-icon-wrap" style={{ background: 'rgba(219, 39, 119, 0.08)', color: '#db2777' }}>
+              <Shield size={20} />
+            </div>
+            <h3>Vie Privée Respectée</h3>
+            <p>
+              Activez ou désactivez « identifiable par autrui ». Restez
+              discret si vous le souhaitez — aucun profil ne sera retrouvé.
+            </p>
+          </div>
+
+          {/* Card 4 */}
+          <div className="feature-card">
+            <div className="feature-icon-wrap" style={{ background: 'rgba(5, 150, 105, 0.08)', color: '#059669' }}>
+              <Sparkles size={20} />
+            </div>
+            <h3>Retrouvez-vous Instantanément</h3>
+            <p>
+              Prenez un selfie ou importez une photo de vous. Notre IA
+              retrouve toutes vos photos en quelques secondes.
+            </p>
+          </div>
+        </div>
+
+        {/* Scroll hint dots (visible on mobile) */}
+        <div className="features-dots" aria-hidden="true">
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#7c3aed', display: 'inline-block' }} />
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#e5e7eb', display: 'inline-block' }} />
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#e5e7eb', display: 'inline-block' }} />
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#e5e7eb', display: 'inline-block' }} />
+        </div>
+      </section>
+
+      {/* ── About Section ── */}
+      <section id="about" className="about-section">
+        <h2>À propos d'Eyes of Memorie</h2>
+        <div className="about-card">
+          <p>
+            <strong>Eyes of Memorie</strong> est né d'un constat simple : lors d'un grand événement,
+            des centaines de superbes photos sont prises par les invités, mais finissent oubliées
+            dans les téléphones sans jamais être partagées avec les personnes qui y figurent.
+          </p>
+          <p>
+            Notre solution permet à l'organisateur de créer un album partagé en ligne en quelques
+            clics. Grâce aux modèles de réseaux neuronaux qui s'exécutent directement dans le
+            navigateur, chaque participant peut retrouver instantanément toutes ses photos sans
+            qu'aucune donnée biométrique ne quitte son appareil.
+          </p>
+          <p style={{ color: '#6b7280' }}>
+            Le projet allie la puissance de la détection faciale moderne à une politique stricte
+            de confidentialité des données personnelles.
+          </p>
+        </div>
+      </section>
+
+      {/* ── AI badge ── */}
+      <div style={{ textAlign: 'center', padding: '1rem 1.5rem 2rem' }}>
+        <span className="ai-badge">
+          <Sparkles size={13} /> Reconnaissance Faciale IA — données restent sur votre appareil
+        </span>
+      </div>
+
+      {/* ── CTA Section ── */}
+      <section className="cta-section">
+        <h2>Prêt à ne plus rater aucun souvenir&nbsp;?</h2>
+        <p>Rejoignez un événement ou créez votre galerie intelligente dès aujourd'hui.</p>
+        <button
+          onClick={onStart}
+          className="hero-btn-primary"
+          style={{ margin: '0 auto', display: 'inline-flex' }}
+          id="cta-bottom-btn"
+        >
+          Commencer gratuitement <ArrowRight size={15} />
         </button>
       </section>
 
-      {/* Footer */}
-      <footer style={{
-        textAlign: 'center',
-        marginTop: '4rem',
-        paddingTop: '2rem',
-        borderTop: '1px solid var(--glass-border)',
-        color: 'var(--text-muted)',
-        fontSize: '0.85rem'
-      }}>
-        <p>&copy; 2026 Eyes of Memorie. Tous droits réservés.</p>
-        <p style={{ marginTop: '0.5rem', opacity: 0.7 }}>Reconnaissance faciale sécurisée propulsée par IA locale.</p>
+      {/* ── Footer ── */}
+      <footer className="landing-footer">
+        <p>© 2026 Eyes of Memorie — Tous droits réservés.</p>
+        <p>Reconnaissance faciale sécurisée propulsée par IA locale.</p>
       </footer>
 
     </div>
