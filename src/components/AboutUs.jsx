@@ -1,60 +1,188 @@
 import React from 'react';
-import { ArrowLeft, Users, Shield, Sparkles } from 'lucide-react';
+import { ArrowLeft, Users, Shield, Sparkles, Heart, Camera, CheckCircle } from 'lucide-react';
 
 export default function AboutUs({ onBack }) {
   return (
-    <div className="app-container" style={{ overflowY: 'auto', padding: '2rem 1rem' }}>
-      <div className="glowing-bg-orbs">
-        <div className="orb orb-1"></div>
-        <div className="orb orb-2"></div>
-      </div>
+    <div style={{ maxWidth: '900px', margin: '2rem auto' }} className="animate-fade-in">
       
-      <div style={{ maxWidth: '800px', margin: '0 auto', background: 'var(--bg-card)', padding: '2.5rem', borderRadius: '1rem', border: '1px solid var(--glass-border)' }}>
-        <button onClick={onBack} className="btn-link" style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <ArrowLeft size={16} /> Retour à l'accueil
-        </button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
-          <div className="brand-logo" style={{ width: '48px', height: '48px' }}>
-            <img src="/logo.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+      {/* Hero section inside card */}
+      <div className="glass-card" style={{ padding: '3rem 2.5rem', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.5rem' }}>
+          <div className="brand-logo" style={{ width: '56px', height: '56px', borderRadius: '16px', overflow: 'hidden' }}>
+            <img src="/logo.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
-          <h1 style={{ fontSize: '2.5rem', margin: 0, color: 'var(--text-main)' }}>À propos de nous</h1>
+          <div>
+            <h1 style={{ fontSize: '2.5rem', margin: 0, color: 'var(--text-main)' }}>À propos de nous</h1>
+            <p style={{ color: 'var(--color-primary)', fontWeight: 600, margin: 0 }}>Révolutionner le partage de souvenirs</p>
+          </div>
         </div>
 
-        <div style={{ color: 'var(--text-secondary)', lineHeight: '1.7', fontSize: '1rem' }}>
-          <p style={{ fontSize: '1.2rem', marginBottom: '2rem' }}>
-            <strong>Eyes of Memorie</strong> est né d'un constat simple : lors d'un grand événement (mariage, anniversaire, soirée), des centaines de photos sont prises par les invités, mais finissent souvent oubliées dans les téléphones ou perdues dans d'immenses galeries non triées.
-          </p>
+        <p style={{ fontSize: '1.2rem', lineHeight: '1.8', color: 'var(--text-main)', marginBottom: '1.5rem' }}>
+          <strong>Eyes of Memorie</strong> est né d'un constat simple et universel : lors d'un mariage, d'un anniversaire ou d'une fête d'entreprise, des centaines de photos magiques sont capturées par les invités, mais finissent presque toujours oubliées dans la mémoire de leurs téléphones.
+        </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-            <div style={{ background: 'var(--bg-elevated)', padding: '1.5rem', borderRadius: '0.75rem', border: '1px solid var(--glass-border)' }}>
-              <Sparkles className="text-accent" size={24} style={{ marginBottom: '1rem' }} />
-              <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-main)' }}>Notre Mission</h3>
-              <p style={{ margin: 0, fontSize: '0.9rem' }}>Permettre à chaque participant de retrouver instantanément les photos sur lesquelles il apparaît, sans avoir à chercher manuellement parmi des centaines d'images.</p>
-            </div>
-            
-            <div style={{ background: 'var(--bg-elevated)', padding: '1.5rem', borderRadius: '0.75rem', border: '1px solid var(--glass-border)' }}>
-              <Shield className="text-secondary" size={24} style={{ marginBottom: '1rem' }} />
-              <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-main)' }}>Vie Privée Garantie</h3>
-              <p style={{ margin: 0, fontSize: '0.9rem' }}>Toute la magie de notre IA de reconnaissance faciale s'exécute localement sur votre appareil. Vos données biométriques ne quittent jamais votre téléphone !</p>
-            </div>
-            
-            <div style={{ background: 'var(--bg-elevated)', padding: '1.5rem', borderRadius: '0.75rem', border: '1px solid var(--glass-border)' }}>
-              <Users className="text-primary" size={24} style={{ marginBottom: '1rem' }} />
-              <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-main)' }}>Collaboratif</h3>
-              <p style={{ margin: 0, fontSize: '0.9rem' }}>Tout le monde peut enrichir la galerie de l'événement avec ses propres photos pour créer le plus beau des albums partagés.</p>
+        <p style={{ fontSize: '1.05rem', lineHeight: '1.7', color: 'var(--text-secondary)' }}>
+          Les solutions traditionnelles exigent d'échanger de volumineuses galeries en vrac où chacun doit scroller pendant des heures pour se trouver. Notre plateforme propose une alternative élégante, rapide et respectueuse : une galerie collaborative intelligente propulsée par de la reconnaissance faciale s'exécutant intégralement dans votre navigateur web.
+        </p>
+      </div>
+
+      {/* Pillars Section */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+        
+        <div className="glass-card" style={{ padding: '2rem 1.5rem' }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            background: 'rgba(201, 162, 39, 0.08)',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--color-primary)',
+            marginBottom: '1.25rem'
+          }}>
+            <Shield size={24} />
+          </div>
+          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem', color: 'var(--text-main)' }}>Vie Privée Absolue</h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', margin: 0 }}>
+            Toute la reconnaissance faciale est effectuée en local sur votre appareil. Vos données biométriques et vos selfies ne quittent jamais votre téléphone ni ne sont envoyés sur un serveur.
+          </p>
+        </div>
+
+        <div className="glass-card" style={{ padding: '2rem 1.5rem' }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            background: 'rgba(6, 182, 212, 0.07)',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#0891b2',
+            marginBottom: '1.25rem'
+          }}>
+            <Users size={24} />
+          </div>
+          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem', color: 'var(--text-main)' }}>Collaboration Simple</h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', margin: 0 }}>
+            Tous les participants de l'événement chargent leurs photos dans la même galerie. L'album commun s'enrichit en temps réel grâce aux perspectives de chaque invité.
+          </p>
+        </div>
+
+        <div className="glass-card" style={{ padding: '2rem 1.5rem' }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            background: 'rgba(16, 185, 129, 0.07)',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#10b981',
+            marginBottom: '1.25rem'
+          }}>
+            <Sparkles size={24} />
+          </div>
+          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.75rem', color: 'var(--text-main)' }}>Recherche Instantanée</h3>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', margin: 0 }}>
+            Il suffit de prendre un selfie de quelques secondes. Notre intelligence artificielle filtre instantanément les photos de l'événement pour n'afficher que les vôtres.
+          </p>
+        </div>
+
+      </div>
+
+      {/* How it works */}
+      <div className="glass-card" style={{ padding: '2.5rem', marginBottom: '2.2rem' }}>
+        <h2 style={{ fontSize: '1.75rem', marginBottom: '1.5rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Camera className="text-accent" size={24} /> Comment ça fonctionne ?
+        </h2>
+        
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+            <div style={{ 
+              background: 'var(--color-primary)', 
+              color: 'white', 
+              borderRadius: '50%', 
+              width: '28px', 
+              height: '28px', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              fontWeight: 700,
+              flexShrink: 0 
+            }}>1</div>
+            <div>
+              <h4 style={{ margin: '0 0 0.25rem 0', color: 'var(--text-main)', fontSize: '1.05rem' }}>Création de l'événement</h4>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>L'organisateur configure l'événement (mariage, fête, gala) et distribue un code de ralliement unique ou un QR code aux participants.</p>
             </div>
           </div>
 
-          <h2 style={{ color: 'var(--text-main)', marginTop: '2.5rem', fontSize: '1.5rem' }}>Comment ça marche ?</h2>
-          <ol style={{ paddingLeft: '1.2rem', margin: '1rem 0' }}>
-            <li style={{ marginBottom: '0.75rem' }}>L'organisateur crée l'événement et génère un code ou un QR code.</li>
-            <li style={{ marginBottom: '0.75rem' }}>Les invités se connectent de manière sécurisée et rejoignent l'événement.</li>
-            <li style={{ marginBottom: '0.75rem' }}>Chaque invité prend un selfie rapide pour initialiser la reconnaissance.</li>
-            <li>L'intelligence artificielle filtre la galerie globale et affiche une galerie personnalisée contenant uniquement les souvenirs où la personne est présente.</li>
-          </ol>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+            <div style={{ 
+              background: 'var(--color-primary)', 
+              color: 'white', 
+              borderRadius: '50%', 
+              width: '28px', 
+              height: '28px', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              fontWeight: 700,
+              flexShrink: 0 
+            }}>2</div>
+            <div>
+              <h4 style={{ margin: '0 0 0.25rem 0', color: 'var(--text-main)', fontSize: '1.05rem' }}>Participation collaborative</h4>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Les invités se connectent de manière sécurisée et commencent à uploader leurs photos pour alimenter la galerie partagée globale.</p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+            <div style={{ 
+              background: 'var(--color-primary)', 
+              color: 'white', 
+              borderRadius: '50%', 
+              width: '28px', 
+              height: '28px', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              fontWeight: 700,
+              flexShrink: 0 
+            }}>3</div>
+            <div>
+              <h4 style={{ margin: '0 0 0.25rem 0', color: 'var(--text-main)', fontSize: '1.05rem' }}>Reconnaissance locale instantanée</h4>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Chaque invité prend un selfie rapide. Notre algorithme IA scanne localement les visages de la galerie collective pour extraire immédiatement ses photos personnelles.</p>
+            </div>
+          </div>
+
         </div>
       </div>
+
+      {/* Call to action or return */}
+      <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+        <button 
+          onClick={onBack} 
+          className="btn btn-secondary" 
+          style={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: '0.5rem', 
+            background: 'var(--color-primary)', 
+            color: 'white',
+            border: 'none',
+            padding: '0.8rem 1.8rem',
+            borderRadius: 'var(--border-radius-md)',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'var(--transition-smooth)'
+          }}
+          id="about-back-home"
+        >
+          <ArrowLeft size={16} /> Retourner à l'accueil
+        </button>
+      </div>
+
     </div>
   );
 }

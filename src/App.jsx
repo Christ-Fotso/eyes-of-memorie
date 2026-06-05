@@ -13,6 +13,7 @@ import LandingPage from './components/LandingPage';
 import AboutUs from './components/AboutUs';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsOfService from './components/TermsOfService';
+import NotFound from './components/NotFound';
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -48,6 +49,41 @@ export default function App() {
   // Event Workspace Tabs
   const [activeTab, setActiveTab] = useState('gallery'); // gallery, lookup, contributors, organizer
   const [eventUserStatus, setEventUserStatus] = useState(null); // member details for active event
+
+  // Dynamic SEO metadata updates (dynamic title & description updates for SPA routing)
+  useEffect(() => {
+    const path = window.location.pathname;
+    let title = "Eyes of Memorie - Galerie Faciale Collaborative";
+    let description = "Eyes of Memorie - Partagez et trouvez vos photos d'événements et de mariages grâce à la reconnaissance faciale instantanée 100% locale.";
+
+    if (path === '/about') {
+      title = "À propos de nous - Eyes of Memorie";
+      description = "Découvrez l'histoire de Eyes of Memorie, notre mission d'IA 100% locale de reconnaissance faciale pour vos événements et mariages.";
+    } else if (path === '/privacy') {
+      title = "Politique de Confidentialité - Eyes of Memorie";
+      description = "Consultez notre politique de confidentialité. Vos données biométriques et photos privées sont protégées localement sur votre appareil.";
+    } else if (path === '/terms') {
+      title = "Conditions d'Utilisation - Eyes of Memorie";
+      description = "Lisez les conditions d'utilisation de notre plateforme de partage de photos par reconnaissance faciale locale.";
+    }
+
+    document.title = title;
+    
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', description);
+    
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+    
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', description);
+
+    const twitterTitle = document.querySelector('meta[name="twitter:title"]');
+    if (twitterTitle) twitterTitle.setAttribute('content', title);
+
+    const twitterDesc = document.querySelector('meta[name="twitter:description"]');
+    if (twitterDesc) twitterDesc.setAttribute('content', description);
+  }, []);
 
   // Synchronize authentication and event states with localStorage
   useEffect(() => {
@@ -195,19 +231,6 @@ export default function App() {
     );
   }
 
-  if (window.location.pathname === '/privacy') {
-    return <PrivacyPolicy onBack={() => window.location.href = '/'} />;
-  }
-
-  if (window.location.pathname === '/terms') {
-    return <TermsOfService onBack={() => window.location.href = '/'} />;
-  }
-
-
-  if (window.location.pathname === '/about') {
-    return <AboutUs onBack={() => window.location.href = '/'} />;
-  }
-
   return (
     <div className="app-container">
       {/* Background glowing atmospheres */}
@@ -216,25 +239,32 @@ export default function App() {
         <div className="orb orb-2"></div>
       </div>
 
-      {/* 1. Navbar: Displayed only when user is logged in */}
-      {currentUser && (
-        <nav className="navbar">
-          <div className="brand" onClick={() => {
+      {/* 1. Global Navbar */}
+      <nav className="navbar">
+        <div className="brand" onClick={() => {
+          if (currentUser) {
             if (currentUser.isAnonymous) {
               handleLogout();
             } else {
               setActiveEvent(null); 
               setConfigEvent(null);
+              if (window.location.pathname !== '/') {
+                window.location.href = '/';
+              }
             }
-          }}>
-            <div className="brand-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            </div>
-            <span className="brand-name">Eyes of Memorie</span>
+          } else {
+            window.location.href = '/';
+          }
+        }}>
+          <div className="brand-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
+          <span className="brand-name">Eyes of Memorie</span>
+        </div>
 
-          {/* If inside an active event, display tabs for that event */}
-          {activeEvent ? (
+        {currentUser ? (
+          // Authenticated Navbar Links
+          activeEvent ? (
             currentUser.isAnonymous ? (
               <div className="nav-links">
                 <button className="nav-btn active">
@@ -275,7 +305,6 @@ export default function App() {
                   <Users size={16} /> <span>Contributeurs</span>
                 </button>
 
-                {/* Organizer tab: Show only to the event creator */}
                 {activeEvent.creatorId === currentUser.id && (
                   <button 
                     className={`nav-btn ${activeTab === 'organizer' ? 'active' : ''}`}
@@ -287,7 +316,7 @@ export default function App() {
               </div>
             )
           ) : (
-            // Default global links
+            // Default global menu for logged in user (outside active event)
             <div className="nav-links" style={{ gap: '1rem' }}>
               <div className="dropdown-container">
                 <button 
@@ -321,13 +350,38 @@ export default function App() {
                 }}
               />
             </div>
-          )}
-        </nav>
-      )}
+          )
+        ) : (
+          // Public / Guest Navbar Links (when user is NOT logged in)
+          <div className="nav-links" style={{ gap: '0.25rem' }}>
+            <button className={`nav-btn ${window.location.pathname === '/about' ? 'active' : ''}`} onClick={() => window.location.href = '/about'}>
+              <Info size={16} /> <span>À propos</span>
+            </button>
+            <button className={`nav-btn ${window.location.pathname === '/privacy' ? 'active' : ''}`} onClick={() => window.location.href = '/privacy'}>
+              <Shield size={16} /> <span>Confidentialité</span>
+            </button>
+            <button className={`nav-btn ${window.location.pathname === '/terms' ? 'active' : ''}`} onClick={() => window.location.href = '/terms'}>
+              <FileText size={16} /> <span>Conditions</span>
+            </button>
+            <button onClick={() => { setShowAuth(true); window.location.href = '/'; }} className="btn btn-secondary nav-btn" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 600, padding: '0.45rem 1rem' }}>
+              <User size={14} />
+              <span>Se connecter</span>
+            </button>
+          </div>
+        )}
+      </nav>
 
       {/* 2. Main Content */}
       <main className="main-content">
-        {!currentUser ? (
+        {window.location.pathname === '/about' ? (
+          <AboutUs onBack={() => window.location.href = '/'} />
+        ) : window.location.pathname === '/privacy' ? (
+          <PrivacyPolicy onBack={() => window.location.href = '/'} />
+        ) : window.location.pathname === '/terms' ? (
+          <TermsOfService onBack={() => window.location.href = '/'} />
+        ) : window.location.pathname !== '/' ? (
+          <NotFound onBack={() => window.location.href = '/'} />
+        ) : !currentUser ? (
           /* Landing Page or Auth Screen when not logged in */
           !showAuth ? (
             <LandingPage onStart={() => setShowAuth(true)} onLoginClick={() => setShowAuth(true)} />
@@ -341,7 +395,6 @@ export default function App() {
             event={configEvent}
             modelsLoaded={modelsLoaded}
             onConfigSuccess={() => {
-              // Go to event workspace once configured
               setActiveEvent(configEvent);
               setConfigEvent(null);
             }}

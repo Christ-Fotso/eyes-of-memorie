@@ -165,22 +165,7 @@ export default function LandingPage({ onStart, onLoginClick }) {
         <div className="blob blob-3" />
       </div>
 
-      {/* ── Navbar ── */}
-      <header className="landing-header">
-        <div className="brand" onClick={onStart} role="button" tabIndex={0}>
-          <div className="brand-logo" style={{ overflow: 'hidden' }}>
-            <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          </div>
-          <span className="brand-name">Eyes of Memorie</span>
-        </div>
-        <nav className="landing-nav">
-          <a href="#about" className="landing-nav-link">À propos</a>
-          <button onClick={onLoginClick} className="btn btn-secondary landing-login-btn" id="landing-login-btn">
-            <User size={14} />
-            <span className="login-btn-text">Se connecter</span>
-          </button>
-        </nav>
-      </header>
+
 
       {/* ── Hero : texte à gauche, mockup compact à droite ── */}
       <section className="hero-wrapper">

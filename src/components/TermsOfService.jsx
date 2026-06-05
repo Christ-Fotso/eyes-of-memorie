@@ -3,17 +3,12 @@ import { ArrowLeft, FileText } from 'lucide-react';
 
 export default function TermsOfService({ onBack }) {
   return (
-    <div className="app-container" style={{ overflowY: 'auto', padding: '2rem 1rem' }}>
-      <div className="glowing-bg-orbs">
-        <div className="orb orb-1"></div>
-      </div>
-      
-      <div style={{ maxWidth: '800px', margin: '0 auto', background: 'var(--bg-card)', padding: '2.5rem', borderRadius: '1rem', border: '1px solid var(--glass-border)' }}>
-        <button onClick={onBack} className="btn-link" style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <ArrowLeft size={16} /> Retour à l'accueil
-        </button>
+    <div style={{ maxWidth: '800px', margin: '2rem auto' }} className="animate-fade-in glass-card">
+      <button onClick={onBack} className="btn-link" style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+        <ArrowLeft size={16} /> Retour à l'accueil
+      </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
           <FileText size={32} className="text-accent" />
           <h1 style={{ fontSize: '2rem', margin: 0, color: 'var(--text-main)' }}>Conditions d'Utilisation</h1>
         </div>
@@ -37,6 +32,5 @@ export default function TermsOfService({ onBack }) {
           <p>Les organisateurs d'un événement se réservent le droit de révoquer l'accès d'un utilisateur à leur galerie privée en cas de comportement inapproprié ou de non-respect des présentes conditions.</p>
         </div>
       </div>
-    </div>
   );
 }
