@@ -314,6 +314,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Interactive elements: Buttons */
+.w-full {
+  width: 100%;
+}
+
 .btn {
   background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
   color: var(--text-inverse);
