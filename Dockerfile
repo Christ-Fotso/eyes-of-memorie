@@ -23,8 +23,15 @@ WORKDIR /app
 # Copy package.json and lock
 COPY package*.json ./
 
-# Install production dependencies only (including sqlite3 and sqlite)
-RUN npm ci --only=production
+# Install build tools, install production dependencies, rebuild sqlite3 from source, and clean up
+RUN apt-get update && apt-get install -y \
+    python3 \
+    make \
+    g++ \
+    && npm ci --only=production \
+    && npm rebuild sqlite3 --build-from-source \
+    && apt-get purge -y --auto-remove python3 make g++ \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy built frontend assets from the build stage
 COPY --from=build /app/dist ./dist
