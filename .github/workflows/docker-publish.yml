@@ -30,6 +30,8 @@ jobs:
 
       - name: Verify frontend build
         run: npm run build
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: pk_test_cG9zc2libGUtbW9vc2UtMTYuY2xlcmsuYWNjb3VudHMuZGV2JA
 
   build-and-push:
     runs-on: ubuntu-latest
@@ -62,6 +64,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_CLERK_PUBLISHABLE_KEY=pk_test_cG9zc2libGUtbW9vc2UtMTYuY2xlcmsuYWNjb3VudHMuZGV2JA
 
   deploy:
     runs-on: ubuntu-latest

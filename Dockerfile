@@ -12,6 +12,10 @@ RUN npm ci
 # Copy codebase
 COPY . .
 
+# Expose build arg for Clerk key during Vite compilation
+ARG VITE_CLERK_PUBLISHABLE_KEY
+ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
+
 # Build the frontend to the /app/dist directory
 RUN npm run build
 
