@@ -11,17 +11,17 @@ function CompactMockup() {
       width: 110,
       minWidth: 110,
       aspectRatio: '9/18',
-      background: '#1c1810',
+      background: '#fcfaf6',
       borderRadius: 24,
       padding: 5,
-      boxShadow: '0 12px 32px rgba(0,0,0,0.18), 0 0 0 1px rgba(201,162,39,0.1)',
-      border: '1px solid rgba(201,162,39,0.12)',
+      boxShadow: '0 12px 32px rgba(0,0,0,0.08), 0 0 0 1px rgba(201,162,39,0.1)',
+      border: '1px solid rgba(201,162,39,0.15)',
       flexShrink: 0,
       overflow: 'hidden',
     }}>
       {/* Inner screen */}
       <div style={{
-        background: '#221d12',
+        background: '#ffffff',
         borderRadius: 20,
         width: '100%',
         height: '100%',
@@ -33,7 +33,7 @@ function CompactMockup() {
         {/* Camera / scan zone — 55% height */}
         <div style={{
           flex: '0 0 55%',
-          background: 'linear-gradient(to bottom, #2a2210, #1a1508)',
+          background: 'linear-gradient(to bottom, #fdf8ea, #f5ecd3)',
           position: 'relative',
           display: 'flex',
           alignItems: 'center',
@@ -47,7 +47,7 @@ function CompactMockup() {
             width: '100%',
             height: 2,
             background: 'linear-gradient(to right, transparent, #c9a227, transparent)',
-            boxShadow: '0 0 8px #c9a227',
+            boxShadow: '0 0 8px rgba(201,162,39,0.8)',
             animation: 'scanDown 3s infinite linear',
           }} />
 
@@ -55,7 +55,7 @@ function CompactMockup() {
           <div style={{
             width: 44,
             height: 54,
-            border: '1.5px dashed rgba(255,255,255,0.18)',
+            border: '1.5px dashed rgba(201,162,39,0.4)',
             borderRadius: '50%',
             display: 'flex',
             alignItems: 'center',
@@ -65,18 +65,18 @@ function CompactMockup() {
             <div style={{
               position: 'absolute',
               inset: -6,
-              border: '1px solid rgba(201,162,39,0.28)',
+              border: '1px solid rgba(201,162,39,0.3)',
               borderRadius: '50%',
               animation: 'pulseFrame 2s infinite alternate',
             }} />
-            <span style={{ fontSize: 20, filter: 'drop-shadow(0 0 6px rgba(201,162,39,0.4))' }}>👤</span>
+            <span style={{ fontSize: 20, filter: 'drop-shadow(0 0 4px rgba(201,162,39,0.2))' }}>👤</span>
           </div>
 
           {/* Detected badge */}
           <div style={{
             position: 'absolute',
             bottom: 6,
-            background: 'rgba(5,150,105,0.92)',
+            background: 'rgba(5,150,105,0.9)',
             color: '#fff',
             fontSize: 8,
             fontWeight: 700,
@@ -95,11 +95,12 @@ function CompactMockup() {
           display: 'flex',
           flexDirection: 'column',
           gap: 4,
+          background: '#ffffff'
         }}>
           <div style={{
             fontSize: 6,
             fontWeight: 700,
-            color: 'rgba(201,162,39,0.6)',
+            color: 'rgba(139,105,20,0.8)',
             textTransform: 'uppercase',
             letterSpacing: '0.08em',
           }}>
@@ -115,18 +116,18 @@ function CompactMockup() {
                 aspectRatio: '1',
                 borderRadius: 4,
                 background: matched
-                  ? 'linear-gradient(135deg, rgba(201,162,39,0.18), rgba(180,140,30,0.1))'
-                  : 'rgba(255,255,255,0.04)',
+                  ? 'linear-gradient(135deg, rgba(201,162,39,0.15), rgba(180,140,30,0.08))'
+                  : 'rgba(201,162,39,0.04)',
                 border: matched
-                  ? '1px solid rgba(201,162,39,0.3)'
-                  : '1px solid rgba(255,255,255,0.04)',
+                  ? '1px solid rgba(201,162,39,0.35)'
+                  : '1px solid rgba(201,162,39,0.1)',
                 position: 'relative',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-                <span style={{ fontSize: 8, opacity: 0.3 }}>👤</span>
+                <span style={{ fontSize: 8, opacity: 0.4 }}>👤</span>
                 {matched && (
                   <div style={{
                     position: 'absolute',
@@ -275,7 +276,7 @@ export default function LandingPage({ onStart, onLoginClick }) {
             <strong>Eyes of Memorie</strong> est né d'un constat simple : lors d'un grand événement, des centaines de photos sont prises par les invités, mais finissent oubliées dans les téléphones.
           </p>
           <p>
-            Notre solution permet à l'organisateur de créer un album partagé en ligne. Chaque participant retrouve <strong>uniquement ses photos</strong> sans qu'aucune donnée biométrique ne quitte son appareil.
+            Notre solution permet à l'organisateur de créer un album partagé en ligne. Chaque participant peut explorer <strong>toutes les photos de l'événement</strong> ou retrouver <strong>uniquement les photos sur lesquelles il apparaît</strong> grâce à notre IA, sans qu'aucune donnée biométrique ne quitte son appareil.
           </p>
         </div>
       </section>
