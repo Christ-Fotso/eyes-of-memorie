@@ -546,8 +546,8 @@ export default function GuestPortal({ currentUser, event }) {
             
             {currentUser.isAnonymous && (
               <div className="glass-card profile-card" style={{ textAlign: 'center', padding: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div className="brand-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', margin: '0 auto 1rem auto', background: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Sparkles size={24} color="#fff" />
+                <div className="brand-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', margin: '0 auto 1rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                  <img src="/logo.png" alt="Eyes of Memorie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Reconnaissance Faciale</h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
