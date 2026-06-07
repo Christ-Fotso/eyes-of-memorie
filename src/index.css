@@ -594,6 +594,167 @@ h1, h2, h3, h4, h5, h6 {
   color: rgba(255, 255, 255, 0.4);
 }
 
+/* ── Gallery selection states ── */
+.gallery-item.selected {
+  outline: 2.5px solid var(--color-primary);
+  outline-offset: -2px;
+  transform: scale(0.97);
+}
+
+.gallery-item.selected .gallery-img {
+  opacity: 0.82;
+}
+
+/* Checkbox top-left */
+.gallery-checkbox {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.8);
+  background: rgba(0,0,0,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-smooth);
+  z-index: 2;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+
+.gallery-checkbox.checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+/* Select toggle button in gallery header */
+.btn-select-toggle {
+  background: transparent;
+  border: 1.5px solid var(--glass-border);
+  color: var(--text-muted);
+  font-family: var(--font-family-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-select-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-select-toggle.active {
+  background: rgba(201,162,39,0.08);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* ── Floating Selection Bar ── */
+.selection-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(26, 24, 20, 0.95);
+  color: #fff;
+  border-radius: 16px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  backdrop-filter: blur(12px);
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease;
+  min-width: 280px;
+  max-width: 90vw;
+}
+
+.selection-bar.has-selection,
+.selection-bar {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* On mobile move above bottom nav */
+@media (max-width: 768px) {
+  .selection-bar {
+    bottom: 80px;
+  }
+}
+
+.selection-bar-info {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.75);
+  flex: 1;
+}
+
+.selection-bar-info strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+.selection-bar-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.selection-bar-btn {
+  border: none;
+  border-radius: 10px;
+  font-family: var(--font-family-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  white-space: nowrap;
+}
+
+.selection-bar-btn.primary {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-primary));
+  color: #fff;
+}
+
+.selection-bar-btn.primary:hover {
+  opacity: 0.9;
+  transform: scale(1.03);
+}
+
+.selection-bar-btn.primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.selection-bar-btn.secondary {
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.85);
+}
+
+.selection-bar-btn.secondary:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.selection-bar-btn.cancel {
+  background: transparent;
+  color: rgba(255,255,255,0.5);
+}
+
+.selection-bar-btn.cancel:hover {
+  color: #fff;
+}
+
 /* Lightbox Modal — dark overlay is fine for image viewing */
 .lightbox-modal {
   position: fixed;

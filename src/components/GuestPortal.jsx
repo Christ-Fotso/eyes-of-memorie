@@ -46,6 +46,11 @@ export default function GuestPortal({ currentUser, event }) {
   const [selectedIndex, setSelectedIndex] = useState(null); // index dans personalPhotos
   const selectedPhoto = selectedIndex !== null ? personalPhotos[selectedIndex] : null;
 
+  // Multi-selection
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [isDownloading, setIsDownloading] = useState(false);
+
   // Refs
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -76,6 +81,39 @@ export default function GuestPortal({ currentUser, event }) {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [selectedIndex, personalPhotos.length]);
+
+  const toggleSelectPhoto = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const downloadSelected = async () => {
+    const toDownload = personalPhotos.filter(p => selectedIds.has(p.id));
+    if (!toDownload.length) return;
+    setIsDownloading(true);
+    for (let i = 0; i < toDownload.length; i++) {
+      const photo = toDownload[i];
+      const a = document.createElement('a');
+      a.href = `/api/download-photo?filePath=${encodeURIComponent(photo.path)}&filename=${encodeURIComponent(photo.filename)}`;
+      a.download = photo.filename || `photo-${photo.id}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      // Small delay between downloads to avoid browser blocking
+      if (i < toDownload.length - 1) await new Promise(r => setTimeout(r, 600));
+    }
+    setIsDownloading(false);
+    exitSelectionMode();
+  };
 
   const startCamera = async () => {
     try {
@@ -845,10 +883,20 @@ export default function GuestPortal({ currentUser, event }) {
           <div className="main-col">
             <div className="glass-card">
               <div className="gallery-header">
-                <h2>{(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  {(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Galerie globale de l'album" : "Reconnaissance faciale instantanée"}
-                </span>
+                <div>
+                  <h2>{(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    {(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Galerie globale de l'album" : "Reconnaissance faciale instantanée"}
+                  </span>
+                </div>
+                {personalPhotos.length > 0 && (
+                  <button
+                    className={`btn-select-toggle ${selectionMode ? 'active' : ''}`}
+                    onClick={() => selectionMode ? exitSelectionMode() : setSelectionMode(true)}
+                  >
+                    {selectionMode ? 'Annuler' : 'Sélectionner'}
+                  </button>
+                )}
               </div>
 
               {/* Info Banner suggesting face scan if not set */}
@@ -902,24 +950,82 @@ export default function GuestPortal({ currentUser, event }) {
                 </div>
               ) : (
                 <div className="gallery-grid">
-                  {personalPhotos.map((photo, idx) => (
-                    <div 
-                      key={photo.id} 
-                      className="gallery-item"
-                      onClick={() => setSelectedIndex(idx)}
-                    >
-                      <img src={photo.path} alt="Événement" className="gallery-img" />
-                      <div className="gallery-item-overlay">
-                        <div className="gallery-item-info">
-                          <span className="gallery-item-uploader">Par {photo.uploaderName}</span>
-                          <span className="gallery-item-date">{new Date(photo.uploadedAt).toLocaleDateString()}</span>
-                        </div>
+                  {personalPhotos.map((photo, idx) => {
+                    const isSelected = selectedIds.has(photo.id);
+                    return (
+                      <div
+                        key={photo.id}
+                        className={`gallery-item ${isSelected ? 'selected' : ''}`}
+                        onClick={() => {
+                          if (selectionMode) {
+                            toggleSelectPhoto(photo.id);
+                          } else {
+                            setSelectedIndex(idx);
+                          }
+                        }}
+                      >
+                        <img src={photo.path} alt="Événement" className="gallery-img" />
+                        {/* Selection checkbox */}
+                        {selectionMode && (
+                          <div className={`gallery-checkbox ${isSelected ? 'checked' : ''}`}>
+                            {isSelected && (
+                              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                <polyline points="2,6 5,9 10,3" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                            )}
+                          </div>
+                        )}
+                        {!selectionMode && (
+                          <div className="gallery-item-overlay">
+                            <div className="gallery-item-info">
+                              <span className="gallery-item-uploader">Par {photo.uploaderName}</span>
+                              <span className="gallery-item-date">{new Date(photo.uploadedAt).toLocaleDateString()}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Selection Bar */}
+      {selectionMode && (
+        <div className={`selection-bar ${selectedIds.size > 0 ? 'has-selection' : ''}`}>
+          <div className="selection-bar-info">
+            {selectedIds.size === 0 ? (
+              <span>Appuyez sur les photos pour les sélectionner</span>
+            ) : (
+              <span><strong>{selectedIds.size}</strong> photo{selectedIds.size > 1 ? 's' : ''} sélectionnée{selectedIds.size > 1 ? 's' : ''}</span>
+            )}
+          </div>
+          <div className="selection-bar-actions">
+            {selectedIds.size > 0 && (
+              <>
+                <button
+                  className="selection-bar-btn secondary"
+                  onClick={() => setSelectedIds(new Set(personalPhotos.map(p => p.id)))}
+                >
+                  Tout
+                </button>
+                <button
+                  className="selection-bar-btn primary"
+                  onClick={downloadSelected}
+                  disabled={isDownloading}
+                >
+                  {isDownloading
+                    ? `Téléchargement...`
+                    : `↓ Télécharger (${selectedIds.size})`}
+                </button>
+              </>
+            )}
+            <button className="selection-bar-btn cancel" onClick={exitSelectionMode}>
+              Annuler
+            </button>
           </div>
         </div>
       )}
