@@ -10,7 +10,8 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [uploadQueue, setUploadQueue] = useState([]); // { id, file, filename, status, progress, thumbnail, facesFound }
 
   // Lightbox
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null);
+  const selectedPhoto = selectedIndex !== null ? photos[selectedIndex] : null;
 
   // Settings states
   const [eventName, setEventName] = useState(event.name || '');
@@ -108,6 +109,18 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
     fetchPhotos();
     fetchGuests();
   }, [event]);
+
+  // Keyboard navigation for lightbox
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const handleKey = (e) => {
+      if (e.key === 'ArrowRight') setSelectedIndex(i => Math.min(i + 1, photos.length - 1));
+      if (e.key === 'ArrowLeft')  setSelectedIndex(i => Math.max(i - 1, 0));
+      if (e.key === 'Escape')     setSelectedIndex(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [selectedIndex, photos.length]);
 
   const handleBulkFileSelect = (e) => {
     const files = Array.from(e.target.files);
@@ -453,11 +466,11 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
               </div>
             ) : (
               <div className="gallery-grid">
-                {photos.map(photo => (
+                {photos.map((photo, idx) => (
                   <div 
                     key={photo.id} 
                     className="gallery-item"
-                    onClick={() => setSelectedPhoto(photo)}
+                    onClick={() => setSelectedIndex(idx)}
                   >
                     <img src={photo.path} alt="Événement" className="gallery-img" />
                     <button 
@@ -523,9 +536,26 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
 
       {/* Lightbox with Interactive Face Tags */}
       {selectedPhoto && (
-        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedPhoto(null)}>
+        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedIndex(null)}>
           <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox-close" onClick={() => setSelectedPhoto(null)}>✕</button>
+            <button className="lightbox-close" onClick={() => setSelectedIndex(null)}>✕</button>
+
+            {/* Counter */}
+            <div className="lightbox-counter">{selectedIndex + 1} / {photos.length}</div>
+
+            {/* Prev button */}
+            {selectedIndex > 0 && (
+              <button className="lightbox-nav lightbox-prev" onClick={() => setSelectedIndex(i => i - 1)}>
+                &#8249;
+              </button>
+            )}
+
+            {/* Next button */}
+            {selectedIndex < photos.length - 1 && (
+              <button className="lightbox-nav lightbox-next" onClick={() => setSelectedIndex(i => i + 1)}>
+                &#8250;
+              </button>
+            )}
             
             <div className="lightbox-img-wrapper">
               <img src={selectedPhoto.path} alt="Grand format" className="lightbox-img" id={`admin-lightbox-image-${selectedPhoto.id}`} />

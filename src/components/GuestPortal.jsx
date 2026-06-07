@@ -43,7 +43,8 @@ export default function GuestPortal({ currentUser, event }) {
   const [isUploading, setIsUploading] = useState(false);
 
   // Lightbox
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null); // index dans personalPhotos
+  const selectedPhoto = selectedIndex !== null ? personalPhotos[selectedIndex] : null;
 
   // Refs
   const videoRef = useRef(null);
@@ -63,6 +64,18 @@ export default function GuestPortal({ currentUser, event }) {
       setIsIdentifiable(member.isIdentifiable !== false);
     }
   }, [member, isEditingFace]);
+
+  // Keyboard navigation for lightbox
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const handleKey = (e) => {
+      if (e.key === 'ArrowRight') setSelectedIndex(i => Math.min(i + 1, personalPhotos.length - 1));
+      if (e.key === 'ArrowLeft')  setSelectedIndex(i => Math.max(i - 1, 0));
+      if (e.key === 'Escape')     setSelectedIndex(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [selectedIndex, personalPhotos.length]);
 
   const startCamera = async () => {
     try {
@@ -889,11 +902,11 @@ export default function GuestPortal({ currentUser, event }) {
                 </div>
               ) : (
                 <div className="gallery-grid">
-                  {personalPhotos.map(photo => (
+                  {personalPhotos.map((photo, idx) => (
                     <div 
                       key={photo.id} 
                       className="gallery-item"
-                      onClick={() => setSelectedPhoto(photo)}
+                      onClick={() => setSelectedIndex(idx)}
                     >
                       <img src={photo.path} alt="Événement" className="gallery-img" />
                       <div className="gallery-item-overlay">
@@ -913,9 +926,26 @@ export default function GuestPortal({ currentUser, event }) {
 
       {/* Lightbox Modal */}
       {selectedPhoto && (
-        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedPhoto(null)}>
+        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedIndex(null)}>
           <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox-close" onClick={() => setSelectedPhoto(null)}>✕</button>
+            <button className="lightbox-close" onClick={() => setSelectedIndex(null)}>✕</button>
+
+            {/* Counter */}
+            <div className="lightbox-counter">{selectedIndex + 1} / {personalPhotos.length}</div>
+
+            {/* Prev button */}
+            {selectedIndex > 0 && (
+              <button className="lightbox-nav lightbox-prev" onClick={() => setSelectedIndex(i => i - 1)}>
+                &#8249;
+              </button>
+            )}
+
+            {/* Next button */}
+            {selectedIndex < personalPhotos.length - 1 && (
+              <button className="lightbox-nav lightbox-next" onClick={() => setSelectedIndex(i => i + 1)}>
+                &#8250;
+              </button>
+            )}
             
             <div className="lightbox-img-wrapper">
               <img src={selectedPhoto.path} alt="Grand Format" className="lightbox-img" id={`lightbox-image-${selectedPhoto.id}`} />
