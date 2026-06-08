@@ -1221,6 +1221,71 @@ app.get('/api/user/quota', async (req, res) => {
   }
 });
 
+// POST /api/payments/mock-checkout — Simulation d'un paiement Stripe/CB et activation du plan
+app.post('/api/payments/mock-checkout', async (req, res) => {
+  const { userId, eventId, plan, amount } = req.body;
+
+  if (!plan) return res.status(400).json({ error: 'plan requis' });
+  if (!userId && !eventId) return res.status(400).json({ error: 'userId ou eventId requis' });
+
+  try {
+    const db = getDB();
+    const quotaBytes = PLAN_QUOTAS[plan] || PLAN_QUOTAS.free;
+    const subId   = 'sub_' + Date.now() + '_' + Math.round(Math.random() * 1000);
+    const now     = new Date().toISOString();
+    const isEvent = !!eventId;
+
+    if (isEvent) {
+      await db.run(
+        'UPDATE events SET plan = ?, storageQuotaBytes = ? WHERE id = ?',
+        plan, quotaBytes, eventId
+      );
+    } else {
+      // 1 year subscription for Starter/Pro
+      const expiresAt = new Date();
+      expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+      await db.run(
+        'UPDATE users SET plan = ?, planExpiresAt = ? WHERE id = ?',
+        plan, expiresAt.toISOString(), userId
+      );
+    }
+
+    // Insert payment record
+    await db.run(
+      `INSERT INTO subscriptions (id, userId, type, plan, eventId, status, quotaBytes, createdAt, expiresAt, amount, notes)
+       VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
+      subId, userId || null, isEvent ? 'event' : 'yearly', plan, eventId || null,
+      quotaBytes, now, isEvent ? null : new Date(Date.now() + 365*24*60*60*1000).toISOString(), amount || null, 'Simulation de paiement Stripe Mock réussie'
+    );
+
+    // Create Admin notification
+    const notifId = 'notif_' + Date.now() + '_' + Math.round(Math.random() * 1000);
+    const message = isEvent
+      ? `Nouveau paiement événement : plan ${plan} pour event ${eventId}${amount ? ` — ${amount}€` : ''}`
+      : `Nouveau abonnement : plan ${plan} pour user ${userId}${amount ? ` — ${amount}€` : ''}`;
+
+    await db.run(
+      `INSERT INTO admin_notifications (id, type, userId, eventId, plan, amount, message, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      notifId,
+      isEvent ? 'new_event_payment' : 'new_subscription',
+      userId || null, eventId || null, plan, amount || null, message, now
+    );
+
+    console.log(`[PREMIUM PAYMENT APPROVED] ${message}`);
+
+    res.json({ 
+      success: true, 
+      subscriptionId: subId, 
+      quotaBytes, 
+      message: "Paiement validé avec succès. Votre plan a été mis à jour." 
+    });
+  } catch (err) {
+    console.error('Checkout error:', err);
+    res.status(500).json({ error: 'Erreur lors du traitement du paiement' });
+  }
+});
+
 // POST /api/admin/activate-plan — activer un plan pour un utilisateur (manuel)
 app.post('/api/admin/activate-plan', async (req, res) => {
   const adminKey = req.headers['x-admin-key'];

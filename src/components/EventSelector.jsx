@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Calendar, Plus, DoorOpen, Image as ImageIcon, Heart, Gift, GlassWater, Landmark, User, Camera, Upload, AlertTriangle } from 'lucide-react';
+import { Sparkles, Calendar, Plus, DoorOpen, Image as ImageIcon, Heart, Gift, GlassWater, Landmark, User, Camera, Upload, AlertTriangle, HardDrive } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
+import UpgradeModal from './UpgradeModal';
 
 const isCameraSupported = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
@@ -10,6 +11,8 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [quotaData, setQuotaData] = useState(null); // { plan, storageUsedBytes, storageQuotaBytes, percentUsed }
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // Form States
   const [eventName, setEventName] = useState('');
@@ -149,6 +152,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
   useEffect(() => {
     fetchEvents();
     fetchGlobalProfile();
+    if (!currentUser.isAnonymous) fetchQuota();
   }, []);
 
   const fetchEvents = async () => {
@@ -163,6 +167,19 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
       console.error('Error fetching events:', err);
     }
   };
+
+  const fetchQuota = async () => {
+    try {
+      const res = await fetch('/api/user/quota', {
+        headers: { 'X-User-Id': currentUser.id }
+      });
+      const data = await res.json();
+      if (data.success) setQuotaData(data.quota);
+    } catch (err) {
+      console.error('Error fetching quota:', err);
+    }
+  };
+
 
   const fetchGlobalProfile = async () => {
     try {
@@ -372,6 +389,54 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
           </button>
         </div>
       </div>
+
+      {/* Plan badge + quota gauge (non-anonymous users) */}
+      {quotaData && (
+        <div className="quota-dashboard-bar glass-card" style={{ marginBottom: '1.5rem', padding: '0.9rem 1.25rem' }}>
+          <div className="quota-bar-left">
+            <HardDrive size={16} />
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Stockage</span>
+                <span className={`plan-badge plan-badge--${quotaData.plan}`}>
+                  {quotaData.plan === 'free'    && 'Gratuit'}
+                  {quotaData.plan === 'starter' && '⭐ Starter'}
+                  {quotaData.plan === 'pro'     && '🚀 Pro'}
+                  {!['free','starter','pro'].includes(quotaData.plan) && quotaData.plan}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                {(quotaData.storageUsedBytes / 1e9).toFixed(1)} GB utilisé{' '}
+                / {(quotaData.storageQuotaBytes / 1e9).toFixed(0)} GB
+                {quotaData.percentUsed >= 90 && (
+                  <span style={{ color: '#ef4444', marginLeft: '0.5rem', fontWeight: 700 }}>⚠ Quota presque plein</span>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="quota-bar-right">
+            <div className="storage-gauge-track" style={{ width: '140px' }}>
+              <div
+                className={`storage-gauge-fill ${
+                  quotaData.percentUsed < 70  ? 'safe'
+                  : quotaData.percentUsed < 90 ? 'warning'
+                  : 'danger'
+                }`}
+                style={{ width: `${quotaData.percentUsed}%` }}
+              />
+            </div>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: '34px', textAlign: 'right' }}>
+              {quotaData.percentUsed}%
+            </span>
+            <button
+              className="btn-upgrade"
+              onClick={() => setShowUpgradeModal(true)}
+            >
+              ⬆️ {quotaData.plan === 'free' ? 'Passer Premium' : quotaData.plan === 'starter' ? 'Passer Pro' : 'Upgrader'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Global Face ID Alert Banner */}
       {globalProfile === null || !globalProfile.selfiePath ? (
@@ -754,6 +819,16 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
         </div>
       )}
 
+      {/* Upgrade Plan Modal */}
+      <UpgradeModal 
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        currentUser={currentUser}
+        onUpgradeSuccess={() => {
+          fetchQuota();
+          fetchEvents();
+        }}
+      />
     </div>
   );
 }

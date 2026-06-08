@@ -2622,3 +2622,236 @@ h1, h2, h3, h4, h5, h6 {
   to   { opacity: 1; }
 }
 
+/* ================================================================
+   UPLOAD QUEUE — statuts, progress bar, header, erreurs
+   ================================================================ */
+
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.queue-progress-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.queue-failed-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+}
+
+.queue-progress-bar-track {
+  height: 4px;
+  background: var(--glass-border);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 0.6rem;
+}
+
+.queue-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), #f59e0b);
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.upload-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  color: #dc2626;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Queue item statuts */
+.queue-status.done {
+  background: rgba(5, 150, 105, 0.08);
+  color: #059669;
+}
+.queue-status.retrying {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+.queue-status.resizing,
+.queue-status.detecting {
+  background: rgba(201, 162, 39, 0.1);
+  color: var(--color-primary);
+  animation: pulse-opacity 1.2s infinite alternate;
+}
+.queue-status.uploading {
+  background: rgba(107, 114, 128, 0.1);
+  color: var(--color-secondary);
+  animation: pulse-opacity 1s infinite alternate;
+}
+
+@keyframes pulse-opacity {
+  from { opacity: 0.6; }
+  to   { opacity: 1;   }
+}
+
+/* ================================================================
+   PREMIUM — Jauge stockage, plan badge, dashboard bar
+   ================================================================ */
+
+/* Jauge de stockage */
+.storage-gauge-track {
+  height: 6px;
+  background: rgba(0,0,0,0.08);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.storage-gauge-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.45s ease;
+}
+
+.storage-gauge-fill.safe    { background: linear-gradient(90deg, #10b981, #34d399); }
+.storage-gauge-fill.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.storage-gauge-fill.danger  { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+/* Plan badges */
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.18rem 0.55rem;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.plan-badge--free {
+  background: rgba(107, 114, 128, 0.12);
+  color: #6b7280;
+  border: 1px solid rgba(107, 114, 128, 0.25);
+}
+
+.plan-badge--starter {
+  background: rgba(201, 162, 39, 0.12);
+  color: #c9a227;
+  border: 1px solid rgba(201, 162, 39, 0.3);
+}
+
+.plan-badge--pro {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(201, 162, 39, 0.12));
+  color: #7c3aed;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.plan-badge--event_s,
+.plan-badge--event_m,
+.plan-badge--event_l {
+  background: rgba(6, 182, 212, 0.1);
+  color: #0891b2;
+  border: 1px solid rgba(6, 182, 212, 0.25);
+}
+
+/* Barre quota dans le dashboard EventSelector */
+.quota-dashboard-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.quota-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.quota-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   BOUTON UPGRADE — toujours visible, proéminent
+   ================================================================ */
+
+.btn-upgrade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 99px;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, #c9a227 0%, #f59e0b 50%, #7c3aed 100%);
+  background-size: 200% auto;
+  color: #fff;
+  white-space: nowrap;
+  transition: background-position 0.4s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 12px rgba(201, 162, 39, 0.35);
+  animation: shimmer-bg 3s linear infinite;
+}
+
+.btn-upgrade:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(201, 162, 39, 0.5);
+}
+
+.btn-upgrade:active {
+  transform: translateY(0);
+}
+
+@keyframes shimmer-bg {
+  0%   { background-position: 0% center; }
+  50%  { background-position: 100% center; }
+  100% { background-position: 0% center; }
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .quota-dashboard-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .quota-bar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .storage-gauge-track {
+    flex: 1;
+  }
+}
+
+/* Responsive navbar upgrade button */
+.nav-upgrade-btn {
+  margin-right: 0.25rem;
+}
+
+@media (max-width: 600px) {
+  .nav-upgrade-btn span {
+    display: none;
+  }
+  .nav-upgrade-btn {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.95rem;
+  }
+}

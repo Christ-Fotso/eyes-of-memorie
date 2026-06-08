@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Upload, Image as ImageIcon, Sparkles, Key, CheckCircle, Camera, Edit2, AlertTriangle } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
+import { useUploadQueue } from '../hooks/useUploadQueue';
 
 function calculateDistance(desc1, desc2) {
   if (!desc1 || !desc2 || desc1.length !== desc2.length) return 999;
@@ -38,9 +39,26 @@ export default function GuestPortal({ currentUser, event }) {
   const [promoError, setPromoError] = useState('');
   const [promoSuccess, setPromoSuccess] = useState(false);
 
-  // Upload states for contributor
-  const [uploadQueue, setUploadQueue] = useState([]); // { id, file, filename, status, thumbnail }
-  const [isUploading, setIsUploading] = useState(false);
+  // Upload states for contributor using useUploadQueue hook
+  const [fileErrors, setFileErrors] = useState([]);
+  const {
+    queue: uploadQueue,
+    stats: queueStats,
+    isPaused,
+    isRunning: isUploading,
+    addFiles,
+    start: startQueue,
+    pause: pauseQueue,
+    resume: resumeQueue,
+    clear: clearQueue,
+  } = useUploadQueue({
+    eventId:      event.id,
+    uploaderId:   currentUser?.id || 'guest',
+    uploaderName: member ? member.name : (currentUser?.username || 'Contributeur'),
+    userPlan:     currentUser?.plan || 'free',
+    onPhotoUploaded: () => {},
+    onAllDone:    () => { fetchPersonalPhotos(); },
+  });
 
   // Lightbox
   const [selectedIndex, setSelectedIndex] = useState(null); // index dans personalPhotos
@@ -453,70 +471,11 @@ export default function GuestPortal({ currentUser, event }) {
   };
 
   const handleBulkFileSelect = (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-
-    const newQueueItems = files.map(file => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file: file,
-      filename: file.name,
-      status: 'pending',
-      thumbnail: URL.createObjectURL(file)
-    }));
-
-    setUploadQueue(prev => [...prev, ...newQueueItems]);
-  };
-
-  const processUploadQueue = async () => {
-    if (isUploading || !uploadQueue.some(item => item.status === 'pending')) return;
-    
-    setIsUploading(true);
-    const pendingItems = [...uploadQueue];
-
-    const { detectAllFacesDescriptors } = await import('../utils/faceApi');
-
-    for (let i = 0; i < pendingItems.length; i++) {
-      const item = pendingItems[i];
-      if (item.status !== 'pending') continue;
-
-      setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'processing' } : q));
-
-      try {
-        const img = new Image();
-        img.src = item.thumbnail;
-        await new Promise((resolve) => {
-          img.onload = resolve;
-        });
-
-        const maxCanvas = resizeImageToMax(img, 1000);
-        const detectedFaces = await detectAllFacesDescriptors(maxCanvas);
-
-        const formData = new FormData();
-        formData.append('image', item.file);
-        formData.append('eventId', event.id);
-        formData.append('uploaderId', currentUser.id);
-        formData.append('uploaderName', member ? member.name : currentUser.username);
-        formData.append('faces', JSON.stringify(detectedFaces));
-
-        const res = await fetch('/api/upload-event-photo', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'completed' } : q));
-        } else {
-          throw new Error('Server upload failed');
-        }
-      } catch (err) {
-        console.error('Upload failed for file ' + item.filename, err);
-        setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'failed' } : q));
-      }
-    }
-
-    setIsUploading(false);
-    fetchPersonalPhotos();
+    const files = e.target.files;
+    if (!files?.length) return;
+    const { errors } = addFiles(files);
+    if (errors.length > 0) setFileErrors(errors);
+    e.target.value = ''; // reset input
   };
 
   // Determine if we need to show the configuration screen (member profile is not created yet or is editing)
@@ -836,43 +795,104 @@ export default function GuestPortal({ currentUser, event }) {
                   />
                 </div>
 
+                {/* File size errors */}
+                {fileErrors.length > 0 && (
+                  <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                    {fileErrors.map((err, i) => (
+                      <div key={i} className="upload-error-banner">
+                        <AlertTriangle size={14} />
+                        <span>{err}</span>
+                      </div>
+                    ))}
+                    <button className="btn btn-secondary btn-sm" onClick={() => setFileErrors([])} style={{ alignSelf: 'flex-end', fontSize: '0.72rem' }}>Fermer</button>
+                  </div>
+                )}
+
                 {uploadQueue.length > 0 && (
                   <div className="upload-queue">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="queue-title">{uploadQueue.length} photo(s)</span>
-                      <button 
-                        className="btn btn-secondary btn-sm"
-                        style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
-                        onClick={() => setUploadQueue([])}
-                        disabled={isUploading}
-                      >
-                        Annuler
-                      </button>
+                    {/* Header with controls */}
+                    <div className="queue-header">
+                      <div className="queue-progress-info">
+                        <span className="queue-title">
+                          {queueStats.done} / {queueStats.total} photos
+                        </span>
+                        {queueStats.failed > 0 && (
+                          <span className="queue-failed-badge">{queueStats.failed} échec(s)</span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.4rem' }}>
+                        {isUploading && (
+                          isPaused ? (
+                            <button className="btn btn-secondary btn-sm" onClick={resumeQueue} style={{ padding: '0.25rem 0.5rem', fontSize: '0.7rem' }}>
+                              Reprendre
+                            </button>
+                          ) : (
+                            <button className="btn btn-secondary btn-sm" onClick={pauseQueue} style={{ padding: '0.25rem 0.5rem', fontSize: '0.7rem' }}>
+                              Pause
+                            </button>
+                          )
+                        )}
+                        <button 
+                          className="btn btn-secondary btn-sm"
+                          onClick={clearQueue}
+                          disabled={isUploading && !isPaused}
+                          style={{ padding: '0.25rem 0.5rem', fontSize: '0.7rem' }}
+                        >
+                          Vider
+                        </button>
+                      </div>
                     </div>
-                    <div style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+
+                    {/* Global progress bar */}
+                    <div className="queue-progress-bar-track">
+                      <div 
+                        className="queue-progress-bar-fill"
+                        style={{ width: `${queueStats.progress}%` }}
+                      />
+                    </div>
+
+                    {/* Per-photo list */}
+                    <div style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
                       {uploadQueue.map(item => (
-                        <div key={item.id} className="queue-item" style={{ padding: '0.5rem' }}>
+                        <div key={item.id} className="queue-item" style={{ padding: '0.4rem 0.5rem' }}>
                           <div className="queue-item-info">
-                            <img src={item.thumbnail} alt="thumb" className="queue-thumbnail" style={{ width: '30px', height: '30px' }} />
-                            <span className="queue-filename" style={{ fontSize: '0.75rem', maxWidth: '120px' }}>{item.filename}</span>
+                            <img src={item.thumbnail} alt="thumb" className="queue-thumbnail" style={{ width: '28px', height: '28px' }} />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <span className="queue-filename" style={{ fontSize: '0.75rem' }}>{item.filename}</span>
+                              {item.error && (
+                                <p style={{ fontSize: '0.65rem', color: 'var(--color-danger)', margin: '0.1rem 0 0', lineHeight: 1.2 }}>{item.error}</p>
+                              )}
+                            </div>
                           </div>
                           <span className={`queue-status ${item.status}`} style={{ fontSize: '0.7rem' }}>
-                            {item.status === 'pending' && 'Prêt'}
-                            {item.status === 'processing' && 'Indexation...'}
-                            {item.status === 'completed' && 'Fait'}
-                            {item.status === 'failed' && 'Erreur'}
+                            {item.status === 'pending'   && 'En attente'}
+                            {item.status === 'resizing'  && 'Redim...'}
+                            {item.status === 'detecting' && 'Scan IA...'}
+                            {item.status === 'uploading' && 'Upload...'}
+                            {item.status === 'retrying'  && `Retry ${item.attempts}/3`}
+                            {item.status === 'done'      && `✓ ${item.facesFound}`}
+                            {item.status === 'failed'    && '✕ Échec'}
                           </span>
                         </div>
                       ))}
                     </div>
-                    <button 
-                      className="btn btn-cyan w-full" 
-                      style={{ marginTop: '0.5rem' }}
-                      onClick={processUploadQueue}
-                      disabled={isUploading || !uploadQueue.some(i => i.status === 'pending')}
-                    >
-                      {isUploading ? 'Traitement...' : 'Téléverser'}
-                    </button>
+
+                    {/* Action buttons */}
+                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+                      {!isUploading ? (
+                        <button 
+                          className="btn btn-cyan w-full"
+                          onClick={startQueue}
+                          disabled={!uploadQueue.some(i => i.status === 'pending')}
+                        >
+                          Téléverser ({queueStats.pending})
+                        </button>
+                      ) : (
+                        <button className="btn btn-secondary w-full" style={{ fontSize: '0.8rem' }} disabled>
+                          {isPaused ? 'En pause...' : `Traitement... ${queueStats.done}/${queueStats.total}`}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

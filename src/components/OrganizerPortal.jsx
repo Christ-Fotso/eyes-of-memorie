@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle } from 'lucide-react';
 import { resizeImageToMax } from '../utils/faceApi';
 import { useUploadQueue } from '../hooks/useUploadQueue';
+import UpgradeModal from './UpgradeModal';
 
 export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
   const [photos, setPhotos] = useState([]);
   const [guests, setGuests] = useState([]);
   const [fileErrors, setFileErrors] = useState([]);
+  const [eventQuota, setEventQuota] = useState(null); // { storageUsedBytes, storageQuotaBytes, percentUsed, plan }
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // Upload Queue via hook
   const {
@@ -124,10 +127,26 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
     }
   };
 
+  const fetchEventQuota = async () => {
+    try {
+      const res = await fetch('/api/user/quota', {
+        headers: { 'X-User-Id': currentUser?.id }
+      });
+      const data = await res.json();
+      if (data.success && data.events) {
+        const eq = data.events.find(e => e.id === event.id);
+        if (eq) setEventQuota(eq);
+      }
+    } catch (err) {
+      console.error('Error fetching event quota:', err);
+    }
+  };
+
   useEffect(() => {
     fetchStats();
     fetchPhotos();
     fetchGuests();
+    fetchEventQuota();
   }, [event]);
 
   // Keyboard navigation for lightbox
@@ -220,6 +239,56 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
           <div className="stat-val">{stats.totalContributors}</div>
           <div className="stat-lbl">Contributeurs</div>
         </div>
+        {eventQuota && (
+          <div className="glass-card stat-card" style={{ gridColumn: 'span 3' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>Stockage événement</span>
+                    <span className={`plan-badge plan-badge--${eventQuota.plan || 'free'}`}>
+                      {eventQuota.plan === 'free'    && 'Gratuit'}
+                      {eventQuota.plan === 'starter' && '⭐ Starter'}
+                      {eventQuota.plan === 'pro'     && '🚀 Pro'}
+                      {eventQuota.plan === 'event_s' && '📦 Event S'}
+                      {eventQuota.plan === 'event_m' && '📦 Event M'}
+                      {eventQuota.plan === 'event_l' && '📦 Event L'}
+                      {!eventQuota.plan && 'Gratuit'}
+                    </span>
+                    {eventQuota.percentUsed >= 90 && (
+                      <span style={{ color: '#ef4444', fontSize: '0.75rem', fontWeight: 700 }}>⚠ Presque plein</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    {(eventQuota.storageUsedBytes / 1e9).toFixed(2)} GB / {(eventQuota.storageQuotaBytes / 1e9).toFixed(0)} GB utilisés
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, maxWidth: '400px', justifyContent: 'flex-end' }}>
+                <div className="storage-gauge-track" style={{ flex: 1, maxWidth: '200px' }}>
+                  <div
+                    className={`storage-gauge-fill ${
+                      eventQuota.percentUsed < 70  ? 'safe'
+                      : eventQuota.percentUsed < 90 ? 'warning'
+                      : 'danger'
+                    }`}
+                    style={{ width: `${eventQuota.percentUsed}%` }}
+                  />
+                </div>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, minWidth: '40px', textAlign: 'right' }}>
+                  {eventQuota.percentUsed}%
+                </span>
+                <button
+                  className="btn-upgrade"
+                  onClick={() => setShowUpgradeModal(true)}
+                  style={{ marginLeft: '0.5rem', padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
+                >
+                  ⬆️ Passer Premium
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Grid */}
@@ -697,6 +766,17 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
           </div>
         </div>
       )}
+      {/* Upgrade Plan Modal */}
+      <UpgradeModal 
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        currentUser={currentUser}
+        activeEvent={event}
+        onUpgradeSuccess={() => {
+          fetchEventQuota();
+          fetchStats();
+        }}
+      />
     </div>
   );
 }

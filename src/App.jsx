@@ -14,6 +14,7 @@ import AboutUs from './components/AboutUs';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsOfService from './components/TermsOfService';
 import NotFound from './components/NotFound';
+import UpgradeModal from './components/UpgradeModal';
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -54,6 +55,7 @@ export default function App() {
   const [inviteCode, setInviteCode] = useState(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -419,14 +421,22 @@ export default function App() {
                   <LogOut size={16} /> <span>Déconnexion</span>
                 </button>
               ) : (
-                <UserButton 
-                  appearance={{
-                    elements: {
-                      userButtonAvatarBox: { width: '36px', height: '36px' },
-                      userButtonPopoverCard: { borderRadius: '1rem', border: '1px solid var(--glass-border)' }
-                    }
-                  }}
-                />
+                <>
+                  <button
+                    className="btn-upgrade nav-upgrade-btn"
+                    onClick={() => setShowUpgradeModal(true)}
+                  >
+                    💎 <span>Upgrade Plan</span>
+                  </button>
+                  <UserButton 
+                    appearance={{
+                      elements: {
+                        userButtonAvatarBox: { width: '36px', height: '36px' },
+                        userButtonPopoverCard: { borderRadius: '1rem', border: '1px solid var(--glass-border)' }
+                      }
+                    }}
+                  />
+                </>
               )}
             </>
           ) : (
@@ -690,6 +700,23 @@ export default function App() {
           </div>
         )}
       </main>
+      {/* Upgrade Plan Modal */}
+      <UpgradeModal 
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        currentUser={currentUser}
+        activeEvent={activeEvent}
+        onUpgradeSuccess={(quotaBytes, newPlan) => {
+          if (activeEvent && newPlan.startsWith('event_')) {
+            setActiveEvent(prev => ({
+              ...prev,
+              plan: newPlan,
+              storageQuotaBytes: quotaBytes
+            }));
+          }
+          window.location.reload();
+        }}
+      />
     </div>
   );
 }
