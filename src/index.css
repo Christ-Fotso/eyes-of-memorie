@@ -983,6 +983,109 @@ h1, h2, h3, h4, h5, h6 {
   color: #dc2626;
 }
 
+/* New queue status styles */
+.queue-status.resizing,
+.queue-status.detecting {
+  background: rgba(124, 58, 237, 0.08);
+  color: var(--color-primary);
+  animation: pulse-opacity 1.2s infinite alternate;
+}
+
+.queue-status.uploading {
+  background: rgba(6, 182, 212, 0.1);
+  color: var(--color-secondary);
+  animation: pulse-opacity 1s infinite alternate;
+}
+
+.queue-status.retrying {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.queue-status.done {
+  background: rgba(5, 150, 105, 0.08);
+  color: #059669;
+}
+
+@keyframes pulse-opacity {
+  from { opacity: 0.7; }
+  to   { opacity: 1;   }
+}
+
+/* Queue header (title + controls) */
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.queue-progress-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.queue-failed-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+}
+
+/* Global progress bar */
+.queue-progress-bar-track {
+  height: 4px;
+  background: var(--glass-border);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 0.6rem;
+}
+
+.queue-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+/* File error banner */
+.upload-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  color: #dc2626;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Storage quota gauge */
+.storage-gauge-track {
+  height: 6px;
+  background: var(--glass-border);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 0.4rem;
+}
+
+.storage-gauge-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.storage-gauge-fill.safe    { background: linear-gradient(90deg, #10b981, #34d399); }
+.storage-gauge-fill.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.storage-gauge-fill.danger  { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+
 /* Webcam capture components */
 .webcam-container {
   position: relative;

@@ -758,25 +758,50 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
   const { eventId, uploaderId, uploaderName, faces } = req.body;
 
   if (!req.file || !eventId) {
+    // Cleanup file if already saved by multer
+    if (req.file) await fs.unlink(req.file.path).catch(() => {});
     return res.status(400).json({ error: 'Fichier image et eventId requis' });
   }
 
   try {
-    const parsedFaces = faces ? JSON.parse(faces) : [];
     const db = getDB();
+    const fileSizeBytes = req.file.size;
 
-    const photoId = 'photo_' + Date.now() + '_' + Math.round(Math.random() * 1000);
-    const filename = req.file.filename;
-    const filePath = `/uploads/events/${req.file.filename}`;
-    const uploadedBy = uploaderId || 'admin';
+    // ── Quota check ────────────────────────────────────────────
+    const event = await db.get('SELECT storageUsedBytes, storageQuotaBytes, plan FROM events WHERE id = ?', eventId);
+    if (event) {
+      const used  = event.storageUsedBytes  || 0;
+      const quota = event.storageQuotaBytes || 32212254720; // 30 GB default
+      if (used + fileSizeBytes > quota) {
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.status(413).json({
+          error: `Quota de stockage dépassé. Utilisé : ${(used/1e9).toFixed(1)} GB / ${(quota/1e9).toFixed(0)} GB. Passez à un plan premium.`,
+          quotaExceeded: true,
+          used,
+          quota
+        });
+      }
+    }
+
+    const parsedFaces = faces ? JSON.parse(faces) : [];
+    const photoId     = 'photo_' + Date.now() + '_' + Math.round(Math.random() * 1000);
+    const filename    = req.file.filename;
+    const filePath    = `/uploads/events/${req.file.filename}`;
+    const uploadedBy  = uploaderId || 'admin';
     const nameUploader = uploaderName || 'Organisateur';
-    const uploadedAt = new Date().toISOString();
-    const facesStr = JSON.stringify(parsedFaces);
+    const uploadedAt  = new Date().toISOString();
+    const facesStr    = JSON.stringify(parsedFaces);
 
     await db.run(
-      `INSERT INTO photos (id, eventId, filename, path, uploadedBy, uploaderName, uploadedAt, faces) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      photoId, eventId, filename, filePath, uploadedBy, nameUploader, uploadedAt, facesStr
+      `INSERT INTO photos (id, eventId, filename, path, uploadedBy, uploaderName, uploadedAt, faces, fileSizeBytes) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      photoId, eventId, filename, filePath, uploadedBy, nameUploader, uploadedAt, facesStr, fileSizeBytes
+    );
+
+    // ── Increment storage used ──────────────────────────────────
+    await db.run(
+      'UPDATE events SET storageUsedBytes = storageUsedBytes + ? WHERE id = ?',
+      fileSizeBytes, eventId
     );
 
     res.json({
@@ -789,10 +814,12 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
         uploadedBy,
         uploaderName: nameUploader,
         uploadedAt,
-        faces: parsedFaces
+        faces: parsedFaces,
+        fileSizeBytes
       }
     });
   } catch (error) {
+    if (req.file) await fs.unlink(req.file.path).catch(() => {});
     console.error('Upload processing error:', error);
     res.status(500).json({ error: 'Erreur lors du traitement de l\'image' });
   }
@@ -1131,6 +1158,162 @@ app.delete('/api/admin/events/:eventId/members/:userId', checkEventCreator, asyn
   } catch (error) {
     console.error('Delete member error:', error);
     res.status(500).json({ error: 'Erreur lors de la suppression de l\'invité' });
+  }
+});
+
+
+/**
+ * ---------------------------------------------------------------
+ * PREMIUM — QUOTAS ET PLANS
+ * ---------------------------------------------------------------
+ */
+const ADMIN_KEY = process.env.ADMIN_KEY || 'admin_secret_key_change_me';
+
+const PLAN_QUOTAS = {
+  free:     32212254720,   // 30 GB
+  starter:  53687091200,   // 50 GB
+  pro:      107374182400,  // 100 GB
+  event_s:  10737418240,   // 10 GB
+  event_m:  32212254720,   // 30 GB
+  event_l:  107374182400,  // 100 GB
+};
+
+// GET /api/user/quota — quota de stockage de l'utilisateur et de ses événements
+app.get('/api/user/quota', async (req, res) => {
+  const userId = req.headers['x-user-id'];
+  if (!userId) return res.status(401).json({ error: 'Non autorisé' });
+
+  try {
+    const db = getDB();
+    const user = await db.get('SELECT plan, storageUsedBytes, planExpiresAt FROM users WHERE id = ?', userId);
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+
+    const quota = PLAN_QUOTAS[user.plan] || PLAN_QUOTAS.free;
+    const used  = user.storageUsedBytes || 0;
+
+    // Also get storage per event
+    const events = await db.all(
+      'SELECT id, name, plan, storageUsedBytes, storageQuotaBytes FROM events WHERE creatorId = ?',
+      userId
+    );
+
+    res.json({
+      success: true,
+      quota: {
+        plan:           user.plan,
+        storageQuotaBytes: quota,
+        storageUsedBytes:  used,
+        percentUsed:    Math.min(100, Math.round((used / quota) * 100)),
+        planExpiresAt:  user.planExpiresAt || null,
+      },
+      events: events.map(e => ({
+        id:   e.id,
+        name: e.name,
+        plan: e.plan,
+        storageUsedBytes:  e.storageUsedBytes  || 0,
+        storageQuotaBytes: e.storageQuotaBytes || PLAN_QUOTAS.free,
+        percentUsed: Math.min(100, Math.round(((e.storageUsedBytes || 0) / (e.storageQuotaBytes || PLAN_QUOTAS.free)) * 100)),
+      }))
+    });
+  } catch (err) {
+    console.error('Quota fetch error:', err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// POST /api/admin/activate-plan — activer un plan pour un utilisateur (manuel)
+app.post('/api/admin/activate-plan', async (req, res) => {
+  const adminKey = req.headers['x-admin-key'];
+  if (adminKey !== ADMIN_KEY) return res.status(403).json({ error: 'Clé admin invalide' });
+
+  const { userId, eventId, plan, expiresAt, amount, notes } = req.body;
+  if (!plan) return res.status(400).json({ error: 'plan requis' });
+  if (!userId && !eventId) return res.status(400).json({ error: 'userId ou eventId requis' });
+
+  try {
+    const db = getDB();
+    const quotaBytes = PLAN_QUOTAS[plan] || PLAN_QUOTAS.free;
+    const subId   = 'sub_' + Date.now();
+    const now     = new Date().toISOString();
+    const isEvent = !!eventId;
+
+    if (isEvent) {
+      await db.run(
+        'UPDATE events SET plan = ?, storageQuotaBytes = ? WHERE id = ?',
+        plan, quotaBytes, eventId
+      );
+    } else {
+      await db.run(
+        'UPDATE users SET plan = ?, planExpiresAt = ? WHERE id = ?',
+        plan, expiresAt || null, userId
+      );
+    }
+
+    await db.run(
+      `INSERT INTO subscriptions (id, userId, type, plan, eventId, status, quotaBytes, createdAt, expiresAt, amount, notes)
+       VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
+      subId, userId || null, isEvent ? 'event' : 'monthly', plan, eventId || null,
+      quotaBytes, now, expiresAt || null, amount || null, notes || null
+    );
+
+    // Admin notification
+    const notifId = 'notif_' + Date.now();
+    const message = isEvent
+      ? `Nouveau paiement événement : plan ${plan} pour event ${eventId}${amount ? ` — ${amount}€` : ''}`
+      : `Nouveau abonnement : plan ${plan} pour user ${userId}${amount ? ` — ${amount}€` : ''}`;
+
+    await db.run(
+      `INSERT INTO admin_notifications (id, type, userId, eventId, plan, amount, message, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      notifId,
+      isEvent ? 'new_event_payment' : 'new_subscription',
+      userId || null, eventId || null, plan, amount || null, message, now
+    );
+
+    console.log(`[PREMIUM] ${message}`);
+
+    res.json({ success: true, subscriptionId: subId, quotaBytes, message });
+  } catch (err) {
+    console.error('Activate plan error:', err);
+    res.status(500).json({ error: 'Erreur lors de l\'activation du plan' });
+  }
+});
+
+// GET /api/admin/notifications — notifications admin non lues
+app.get('/api/admin/notifications', async (req, res) => {
+  const adminKey = req.headers['x-admin-key'];
+  if (adminKey !== ADMIN_KEY) return res.status(403).json({ error: 'Clé admin invalide' });
+
+  try {
+    const db = getDB();
+    const notifications = await db.all(
+      'SELECT * FROM admin_notifications ORDER BY createdAt DESC LIMIT 100'
+    );
+    const unreadCount = notifications.filter(n => !n.isRead).length;
+    res.json({ success: true, notifications, unreadCount });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// POST /api/admin/notifications/read — marquer comme lues
+app.post('/api/admin/notifications/read', async (req, res) => {
+  const adminKey = req.headers['x-admin-key'];
+  if (adminKey !== ADMIN_KEY) return res.status(403).json({ error: 'Clé admin invalide' });
+
+  const { ids } = req.body; // array of ids, or 'all'
+  try {
+    const db = getDB();
+    if (ids === 'all') {
+      await db.run('UPDATE admin_notifications SET isRead = 1');
+    } else if (Array.isArray(ids)) {
+      for (const id of ids) {
+        await db.run('UPDATE admin_notifications SET isRead = 1 WHERE id = ?', id);
+      }
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 });
 

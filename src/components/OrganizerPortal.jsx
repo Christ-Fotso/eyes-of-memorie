@@ -1,13 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2 } from 'lucide-react';
-import { detectAllFacesDescriptors, resizeImageToMax } from '../utils/faceApi';
+import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle } from 'lucide-react';
+import { resizeImageToMax } from '../utils/faceApi';
+import { useUploadQueue } from '../hooks/useUploadQueue';
 
 export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
   const [photos, setPhotos] = useState([]);
   const [guests, setGuests] = useState([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadQueue, setUploadQueue] = useState([]); // { id, file, filename, status, progress, thumbnail, facesFound }
+  const [fileErrors, setFileErrors] = useState([]);
+
+  // Upload Queue via hook
+  const {
+    queue: uploadQueue,
+    stats: queueStats,
+    isPaused,
+    isRunning: isUploading,
+    addFiles,
+    start: startQueue,
+    pause: pauseQueue,
+    resume: resumeQueue,
+    clear: clearQueue,
+  } = useUploadQueue({
+    eventId:      event.id,
+    uploaderId:   currentUser?.id || 'admin',
+    uploaderName: currentUser?.username || 'Organisateur',
+    userPlan:     currentUser?.plan || 'free',
+    onPhotoUploaded: () => {},
+    onAllDone:    () => { fetchStats(); fetchPhotos(); },
+  });
 
   // Lightbox
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -123,74 +143,13 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   }, [selectedIndex, photos.length]);
 
   const handleBulkFileSelect = (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-
-    const newQueueItems = files.map(file => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file: file,
-      filename: file.name,
-      status: 'pending',
-      thumbnail: URL.createObjectURL(file),
-      facesFound: 0
-    }));
-
-    setUploadQueue(prev => [...prev, ...newQueueItems]);
+    const files = e.target.files;
+    if (!files?.length) return;
+    const { errors } = addFiles(files);
+    if (errors.length > 0) setFileErrors(errors);
+    e.target.value = ''; // reset input
   };
 
-  const processUploadQueue = async () => {
-    if (isUploading || !uploadQueue.some(item => item.status === 'pending')) return;
-    
-    setIsUploading(true);
-    const pendingItems = [...uploadQueue];
-
-    for (let i = 0; i < pendingItems.length; i++) {
-      const item = pendingItems[i];
-      if (item.status !== 'pending') continue;
-
-      setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'processing' } : q));
-
-      try {
-        // Load image to run face recognition
-        const img = new Image();
-        img.src = item.thumbnail;
-        await new Promise((resolve) => {
-          img.onload = resolve;
-        });
-
-        // Run face-api to detect all faces
-        const maxCanvas = resizeImageToMax(img, 1000);
-        const detectedFaces = await detectAllFacesDescriptors(maxCanvas);
-
-        // Upload original file + descriptors to server
-        const formData = new FormData();
-        formData.append('image', item.file);
-        formData.append('eventId', event.id);
-        formData.append('uploaderId', 'admin');
-        formData.append('uploaderName', 'Organisateur');
-        formData.append('faces', JSON.stringify(detectedFaces));
-
-        const res = await fetch('/api/upload-event-photo', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'completed', facesFound: detectedFaces.length } : q));
-        } else {
-          throw new Error('Upload server failed');
-        }
-      } catch (err) {
-        console.error('Bulk upload processing error:', err);
-        setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: 'failed' } : q));
-      }
-    }
-
-    setIsUploading(false);
-    fetchStats();
-    fetchPhotos();
-  };
 
   const handleDeletePhoto = async (id, e) => {
     e.stopPropagation();
@@ -284,6 +243,9 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
             >
               <Upload size={32} className="dropzone-icon" style={{ color: 'var(--color-secondary)' }} />
               <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>Sélectionner les fichiers</p>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                {currentUser?.plan === 'free' ? 'Max 15 MB par photo (compte gratuit)' : 'Qualité originale — aucune limite'}
+              </p>
               <input 
                 type="file" 
                 id="organizer-bulk-input"
@@ -294,43 +256,104 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
               />
             </div>
 
+            {/* File size errors */}
+            {fileErrors.length > 0 && (
+              <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                {fileErrors.map((err, i) => (
+                  <div key={i} className="upload-error-banner">
+                    <AlertCircle size={14} />
+                    <span>{err}</span>
+                  </div>
+                ))}
+                <button className="btn btn-secondary btn-sm" onClick={() => setFileErrors([])} style={{ alignSelf: 'flex-end', fontSize: '0.72rem' }}>Fermer</button>
+              </div>
+            )}
+
             {uploadQueue.length > 0 && (
               <div className="upload-queue">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="queue-title">{uploadQueue.length} photo(s) en attente</span>
-                  <button 
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
-                    onClick={() => setUploadQueue([])}
-                    disabled={isUploading}
-                  >
-                    Vider
-                  </button>
+                {/* Header with controls */}
+                <div className="queue-header">
+                  <div className="queue-progress-info">
+                    <span className="queue-title">
+                      {queueStats.done} / {queueStats.total} photos
+                    </span>
+                    {queueStats.failed > 0 && (
+                      <span className="queue-failed-badge">{queueStats.failed} échec(s)</span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    {isUploading && (
+                      isPaused ? (
+                        <button className="btn btn-secondary btn-sm" onClick={resumeQueue}>
+                          <Play size={12} /> Reprendre
+                        </button>
+                      ) : (
+                        <button className="btn btn-secondary btn-sm" onClick={pauseQueue}>
+                          <Pause size={12} /> Pause
+                        </button>
+                      )
+                    )}
+                    <button 
+                      className="btn btn-secondary btn-sm"
+                      onClick={clearQueue}
+                      disabled={isUploading && !isPaused}
+                      style={{ fontSize: '0.72rem' }}
+                    >
+                      Vider
+                    </button>
+                  </div>
                 </div>
-                <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+
+                {/* Global progress bar */}
+                <div className="queue-progress-bar-track">
+                  <div 
+                    className="queue-progress-bar-fill"
+                    style={{ width: `${queueStats.progress}%` }}
+                  />
+                </div>
+
+                {/* Per-photo list */}
+                <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
                   {uploadQueue.map(item => (
                     <div key={item.id} className="queue-item">
                       <div className="queue-item-info">
                         <img src={item.thumbnail} alt="thumb" className="queue-thumbnail" />
-                        <span className="queue-filename">{item.filename}</span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <span className="queue-filename">{item.filename}</span>
+                          {item.error && (
+                            <p style={{ fontSize: '0.7rem', color: 'var(--color-danger)', margin: '0.2rem 0 0', lineHeight: 1.3 }}>{item.error}</p>
+                          )}
+                        </div>
                       </div>
                       <span className={`queue-status ${item.status}`}>
-                        {item.status === 'pending' && 'Prêt'}
-                        {item.status === 'processing' && 'Scan visages...'}
-                        {item.status === 'completed' && `${item.facesFound} visages`}
-                        {item.status === 'failed' && 'Échec'}
+                        {item.status === 'pending'   && 'En attente'}
+                        {item.status === 'resizing'  && 'Redim...'}
+                        {item.status === 'detecting' && 'Scan IA...'}
+                        {item.status === 'uploading' && 'Upload...'}
+                        {item.status === 'retrying'  && `Retry ${item.attempts}/3`}
+                        {item.status === 'done'      && `✓ ${item.facesFound} visage(s)`}
+                        {item.status === 'failed'    && '✕ Échec'}
                       </span>
                     </div>
                   ))}
                 </div>
-                <button 
-                  className="btn btn-cyan w-full"
-                  style={{ marginTop: '0.5rem' }}
-                  onClick={processUploadQueue}
-                  disabled={isUploading || !uploadQueue.some(i => i.status === 'pending')}
-                >
-                  {isUploading ? 'Indexation des visages...' : 'Lancer le traitement'}
-                </button>
+
+                {/* Action buttons */}
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+                  {!isUploading ? (
+                    <button 
+                      className="btn btn-cyan w-full"
+                      onClick={startQueue}
+                      disabled={!uploadQueue.some(i => i.status === 'pending')}
+                    >
+                      Lancer le traitement ({queueStats.pending} photo{queueStats.pending > 1 ? 's' : ''})
+                    </button>
+                  ) : (
+                    <button className="btn btn-secondary w-full" disabled>
+                      {isPaused ? '⏸ En pause...' : `Traitement en cours — ${queueStats.done}/${queueStats.total}`}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

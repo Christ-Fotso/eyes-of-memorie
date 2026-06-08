@@ -55,7 +55,10 @@ export async function initDB() {
       bio TEXT,
       descriptor TEXT,
       selfiePath TEXT,
-      isIdentifiable INTEGER NOT NULL DEFAULT 1
+      isIdentifiable INTEGER NOT NULL DEFAULT 1,
+      plan TEXT NOT NULL DEFAULT 'free',
+      storageUsedBytes INTEGER NOT NULL DEFAULT 0,
+      planExpiresAt TEXT
     );
 
     CREATE TABLE IF NOT EXISTS events (
@@ -67,6 +70,9 @@ export async function initDB() {
       creatorId TEXT NOT NULL,
       contributorCode TEXT UNIQUE NOT NULL,
       contributorsByDefault INTEGER NOT NULL DEFAULT 0,
+      plan TEXT NOT NULL DEFAULT 'free',
+      storageUsedBytes INTEGER NOT NULL DEFAULT 0,
+      storageQuotaBytes INTEGER NOT NULL DEFAULT 32212254720,
       FOREIGN KEY (creatorId) REFERENCES users (id) ON DELETE CASCADE
     );
 
@@ -93,8 +99,36 @@ export async function initDB() {
       uploadedBy TEXT NOT NULL,
       uploaderName TEXT NOT NULL,
       uploadedAt TEXT NOT NULL,
-      faces TEXT NOT NULL, -- Array of faces stored as JSON string
+      faces TEXT NOT NULL,
+      fileSizeBytes INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (eventId) REFERENCES events (id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      id TEXT PRIMARY KEY,
+      userId TEXT NOT NULL,
+      type TEXT NOT NULL,
+      plan TEXT NOT NULL,
+      eventId TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
+      quotaBytes INTEGER NOT NULL,
+      createdAt TEXT NOT NULL,
+      expiresAt TEXT,
+      amount REAL,
+      notes TEXT,
+      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_notifications (
+      id TEXT PRIMARY KEY,
+      type TEXT NOT NULL,
+      userId TEXT,
+      eventId TEXT,
+      plan TEXT,
+      amount REAL,
+      message TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      isRead INTEGER NOT NULL DEFAULT 0
     );
   `);
 
@@ -150,8 +184,53 @@ export async function initDB() {
       await db.run("ALTER TABLE events ADD COLUMN contributorsByDefault INTEGER NOT NULL DEFAULT 0");
       console.log('Added column "contributorsByDefault" to events table');
     }
+    if (!columnNames.includes('plan')) {
+      await db.run("ALTER TABLE events ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'");
+      console.log('Added column "plan" to events table');
+    }
+    if (!columnNames.includes('storageUsedBytes')) {
+      await db.run("ALTER TABLE events ADD COLUMN storageUsedBytes INTEGER NOT NULL DEFAULT 0");
+      console.log('Added column "storageUsedBytes" to events table');
+    }
+    if (!columnNames.includes('storageQuotaBytes')) {
+      // 30 GB default = 32212254720 bytes
+      await db.run("ALTER TABLE events ADD COLUMN storageQuotaBytes INTEGER NOT NULL DEFAULT 32212254720");
+      console.log('Added column "storageQuotaBytes" to events table');
+    }
   } catch (migErr) {
     console.error('Error running migrations on events table:', migErr);
+  }
+
+  // Migration for existing users table — premium columns
+  try {
+    const columns = await db.all("PRAGMA table_info(users)");
+    const columnNames = columns.map(c => c.name);
+    if (!columnNames.includes('plan')) {
+      await db.run("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'");
+      console.log('Added column "plan" to users table');
+    }
+    if (!columnNames.includes('storageUsedBytes')) {
+      await db.run("ALTER TABLE users ADD COLUMN storageUsedBytes INTEGER NOT NULL DEFAULT 0");
+      console.log('Added column "storageUsedBytes" to users table');
+    }
+    if (!columnNames.includes('planExpiresAt')) {
+      await db.run("ALTER TABLE users ADD COLUMN planExpiresAt TEXT");
+      console.log('Added column "planExpiresAt" to users table');
+    }
+  } catch (migErr) {
+    console.error('Error running migrations on users table (premium):', migErr);
+  }
+
+  // Migration for photos table — file size tracking
+  try {
+    const columns = await db.all("PRAGMA table_info(photos)");
+    const columnNames = columns.map(c => c.name);
+    if (!columnNames.includes('fileSizeBytes')) {
+      await db.run("ALTER TABLE photos ADD COLUMN fileSizeBytes INTEGER NOT NULL DEFAULT 0");
+      console.log('Added column "fileSizeBytes" to photos table');
+    }
+  } catch (migErr) {
+    console.error('Error running migrations on photos table:', migErr);
   }
 
   console.log('SQLite database initialized successfully.');
