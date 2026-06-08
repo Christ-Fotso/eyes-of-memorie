@@ -72,7 +72,7 @@ export async function initDB() {
       contributorsByDefault INTEGER NOT NULL DEFAULT 0,
       plan TEXT NOT NULL DEFAULT 'free',
       storageUsedBytes INTEGER NOT NULL DEFAULT 0,
-      storageQuotaBytes INTEGER NOT NULL DEFAULT 32212254720,
+      storageQuotaBytes INTEGER NOT NULL DEFAULT 21474836480,
       FOREIGN KEY (creatorId) REFERENCES users (id) ON DELETE CASCADE
     );
 
@@ -193,8 +193,8 @@ export async function initDB() {
       console.log('Added column "storageUsedBytes" to events table');
     }
     if (!columnNames.includes('storageQuotaBytes')) {
-      // 30 GB default = 32212254720 bytes
-      await db.run("ALTER TABLE events ADD COLUMN storageQuotaBytes INTEGER NOT NULL DEFAULT 32212254720");
+      // 20 GB default = 21474836480 bytes
+      await db.run("ALTER TABLE events ADD COLUMN storageQuotaBytes INTEGER NOT NULL DEFAULT 21474836480");
       console.log('Added column "storageQuotaBytes" to events table');
     }
   } catch (migErr) {
@@ -234,6 +234,14 @@ export async function initDB() {
   }
 
   console.log('SQLite database initialized successfully.');
+
+  // Adjust existing events' storage limit for free plans
+  try {
+    await db.run("UPDATE events SET storageQuotaBytes = 21474836480 WHERE plan = 'free' AND storageQuotaBytes = 32212254720");
+    console.log('Adjusted existing free events to new 20 GB quota.');
+  } catch (adjustErr) {
+    console.error('Error adjusting existing events quota:', adjustErr);
+  }
 
   // Run migration if old database.json exists
   await migrateFromJSON();

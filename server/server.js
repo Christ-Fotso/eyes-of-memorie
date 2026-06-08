@@ -771,7 +771,7 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
     const event = await db.get('SELECT storageUsedBytes, storageQuotaBytes, plan FROM events WHERE id = ?', eventId);
     if (event) {
       const used  = event.storageUsedBytes  || 0;
-      const quota = event.storageQuotaBytes || 32212254720; // 30 GB default
+      const quota = event.storageQuotaBytes || 21474836480; // 20 GB default
       if (used + fileSizeBytes > quota) {
         await fs.unlink(req.file.path).catch(() => {});
         return res.status(413).json({
@@ -1170,7 +1170,7 @@ app.delete('/api/admin/events/:eventId/members/:userId', checkEventCreator, asyn
 const ADMIN_KEY = process.env.ADMIN_KEY || 'admin_secret_key_change_me';
 
 const PLAN_QUOTAS = {
-  free:     32212254720,   // 30 GB
+  free:     21474836480,   // 20 GB
   starter:  53687091200,   // 50 GB
   pro:      107374182400,  // 100 GB
   event_s:  10737418240,   // 10 GB

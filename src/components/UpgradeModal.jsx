@@ -20,7 +20,7 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
       period: '',
       color: 'var(--text-muted)',
       badge: 'Plan Actuel',
-      quota: '30 GB',
+      quota: '20 GB',
       features: [
         'Queue d\'upload (2 slots simultanés)',
         'Redimensionnement auto des photos (1920px max)',
