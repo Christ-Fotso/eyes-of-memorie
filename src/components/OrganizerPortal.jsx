@@ -189,6 +189,35 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
     }
   };
 
+  const handleDeleteEvent = async () => {
+    const confirmation = window.prompt(
+      `Pour confirmer la suppression, veuillez saisir le nom de l'événement : "${event.name}"`
+    );
+    if (confirmation !== event.name) {
+      if (confirmation !== null) {
+        alert("Le nom saisi ne correspond pas. Suppression annulée.");
+      }
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/events/${event.id}`, {
+        method: 'DELETE',
+        headers: { 'X-User-Id': currentUser?.id }
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert("L'événement a été supprimé avec succès.");
+        window.location.href = '/';
+      } else {
+        alert(data.error || "Une erreur est survenue lors de la suppression de l'événement.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Erreur de communication avec le serveur.");
+    }
+  };
+
   const identifyFaceDescriptor = (descriptor) => {
     let bestMatch = null;
     let minDistance = 0.45;
@@ -240,32 +269,30 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
           <div className="stat-lbl">Contributeurs</div>
         </div>
         {eventQuota && (
-          <div className="glass-card stat-card" style={{ gridColumn: 'span 3' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>Stockage événement</span>
-                    <span className={`plan-badge plan-badge--${eventQuota.plan || 'free'}`}>
-                      {eventQuota.plan === 'free'    && 'Gratuit'}
-                      {eventQuota.plan === 'starter' && '⭐ Starter'}
-                      {eventQuota.plan === 'pro'     && '🚀 Pro'}
-                      {eventQuota.plan === 'event_s' && '📦 Event S'}
-                      {eventQuota.plan === 'event_m' && '📦 Event M'}
-                      {eventQuota.plan === 'event_l' && '📦 Event L'}
-                      {!eventQuota.plan && 'Gratuit'}
-                    </span>
-                    {eventQuota.percentUsed >= 90 && (
-                      <span style={{ color: '#ef4444', fontSize: '0.75rem', fontWeight: 700 }}>⚠ Presque plein</span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {(eventQuota.storageUsedBytes / 1e9).toFixed(2)} GB / {(eventQuota.storageQuotaBytes / 1e9).toFixed(0)} GB utilisés
-                  </div>
+          <div className="glass-card stat-card event-storage-card">
+            <div className="event-storage-container">
+              <div className="event-storage-info">
+                <div className="event-storage-meta">
+                  <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>Stockage événement</span>
+                  <span className={`plan-badge plan-badge--${eventQuota.plan || 'free'}`}>
+                    {eventQuota.plan === 'free'    && 'Gratuit'}
+                    {eventQuota.plan === 'starter' && '⭐ Starter'}
+                    {eventQuota.plan === 'pro'     && '🚀 Pro'}
+                    {eventQuota.plan === 'event_s' && '📦 Event S'}
+                    {eventQuota.plan === 'event_m' && '📦 Event M'}
+                    {eventQuota.plan === 'event_l' && '📦 Event L'}
+                    {!eventQuota.plan && 'Gratuit'}
+                  </span>
+                  {eventQuota.percentUsed >= 90 && (
+                    <span style={{ color: '#ef4444', fontSize: '0.75rem', fontWeight: 700 }}>⚠ Presque plein</span>
+                  )}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  {(eventQuota.storageUsedBytes / 1e9).toFixed(2)} GB / {(eventQuota.storageQuotaBytes / 1e9).toFixed(0)} GB utilisés
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, maxWidth: '400px', justifyContent: 'flex-end' }}>
-                <div className="storage-gauge-track" style={{ flex: 1, maxWidth: '200px' }}>
+              <div className="event-storage-gauge-area">
+                <div className="storage-gauge-track event-storage-bar-wrapper">
                   <div
                     className={`storage-gauge-fill ${
                       eventQuota.percentUsed < 70  ? 'safe'
@@ -281,7 +308,7 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                 <button
                   className="btn-upgrade"
                   onClick={() => setShowUpgradeModal(true)}
-                  style={{ marginLeft: '0.5rem', padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
+                  style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
                 >
                   ⬆️ Passer Premium
                 </button>
@@ -538,6 +565,24 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
             </form>
           </div>
 
+          {/* Zone de Danger */}
+          <div className="glass-card animate-fade-in" style={{ border: '1px solid rgba(220, 38, 38, 0.25)', background: 'rgba(220, 38, 38, 0.02)', marginTop: '1rem' }}>
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-danger)' }}>
+              <Trash2 size={18} /> Zone de Danger
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '1rem' }}>
+              La suppression de l'événement est irréversible. Toutes les photos et données associées seront définitivement effacées.
+            </p>
+            <button 
+              type="button" 
+              className="btn w-full" 
+              style={{ background: 'var(--color-danger)', boxShadow: '0 4px 14px rgba(220, 38, 38, 0.25)' }}
+              onClick={handleDeleteEvent}
+            >
+              Supprimer l'événement
+            </button>
+          </div>
+
         </div>
 
         {/* Right Side: Event Library */}
@@ -749,7 +794,7 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                   style={{ padding: '0.5rem 1rem', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)' }}
                   onClick={() => {
                     handleDeletePhoto(selectedPhoto.id, { stopPropagation: () => {} });
-                    setSelectedPhoto(null);
+                    setSelectedIndex(null);
                   }}
                 >
                   Supprimer

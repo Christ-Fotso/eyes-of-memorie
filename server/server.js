@@ -771,7 +771,7 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
     const event = await db.get('SELECT storageUsedBytes, storageQuotaBytes, plan FROM events WHERE id = ?', eventId);
     if (event) {
       const used  = event.storageUsedBytes  || 0;
-      const quota = event.storageQuotaBytes || 21474836480; // 20 GB default
+      const quota = event.storageQuotaBytes || 10737418240; // 10 GB default
       if (used + fileSizeBytes > quota) {
         await fs.unlink(req.file.path).catch(() => {});
         return res.status(413).json({
@@ -1161,6 +1161,48 @@ app.delete('/api/admin/events/:eventId/members/:userId', checkEventCreator, asyn
   }
 });
 
+// 18b. Suppression d'un événement par l'organisateur (créateur)
+app.delete('/api/events/:eventId', async (req, res) => {
+  const { eventId } = req.params;
+  const requesterId = req.headers['x-user-id'];
+
+  if (!requesterId) return res.status(401).json({ error: 'Identification requise (X-User-Id)' });
+
+  try {
+    const db = getDB();
+    const event = await db.get('SELECT creatorId FROM events WHERE id = ?', eventId);
+    if (!event) return res.status(404).json({ error: 'Événement non trouvé' });
+    if (event.creatorId !== requesterId) {
+      return res.status(403).json({ error: 'Accès interdit : vous n\'êtes pas l\'organisateur de cet événement' });
+    }
+
+    // 1. Get and delete all event photo files from disk
+    const eventPhotos = await db.all('SELECT path FROM photos WHERE eventId = ?', eventId);
+    for (const p of eventPhotos) {
+      const absolutePath = path.join(__dirname, p.path);
+      await fs.unlink(absolutePath).catch(() => {});
+    }
+
+    // 2. Delete member selfies for members of this event
+    const eventMembers = await db.all('SELECT selfiePath FROM event_members WHERE eventId = ?', eventId);
+    for (const m of eventMembers) {
+      if (m.selfiePath) {
+        const absolutePath = path.join(__dirname, m.selfiePath);
+        await fs.unlink(absolutePath).catch(() => {});
+      }
+    }
+
+    // 3. Delete event from DB (ON DELETE CASCADE will automatically delete event_members, photos, subscriptions)
+    await db.run('DELETE FROM events WHERE id = ?', eventId);
+
+    console.log(`[EVENT DELETED] Event ID: ${eventId} deleted by User: ${requesterId}`);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Delete event error:', err);
+    res.status(500).json({ error: 'Erreur lors de la suppression de l\'événement et de ses photos' });
+  }
+});
+
 
 /**
  * ---------------------------------------------------------------
@@ -1170,11 +1212,11 @@ app.delete('/api/admin/events/:eventId/members/:userId', checkEventCreator, asyn
 const ADMIN_KEY = process.env.ADMIN_KEY || 'admin_secret_key_change_me';
 
 const PLAN_QUOTAS = {
-  free:     21474836480,   // 20 GB
+  free:     10737418240,   // 10 GB
   starter:  53687091200,   // 50 GB
   pro:      107374182400,  // 100 GB
-  event_s:  10737418240,   // 10 GB
-  event_m:  32212254720,   // 30 GB
+  event_s:  26843545600,   // 25 GB
+  event_m:  64424509440,   // 60 GB
   event_l:  107374182400,  // 100 GB
 };
 
@@ -1283,6 +1325,95 @@ app.post('/api/payments/mock-checkout', async (req, res) => {
   } catch (err) {
     console.error('Checkout error:', err);
     res.status(500).json({ error: 'Erreur lors du traitement du paiement' });
+  }
+});
+
+// POST /api/payments/unsubscribe — Résiliation de l'abonnement
+app.post('/api/payments/unsubscribe', async (req, res) => {
+  const { userId } = req.body;
+  if (!userId) return res.status(400).json({ error: 'userId requis' });
+
+  try {
+    const db = getDB();
+    await db.run("UPDATE users SET plan = 'free', planExpiresAt = NULL WHERE id = ?", userId);
+    res.json({ success: true, message: 'Désabonnement pris en compte. Votre compte est repassé au plan Gratuit (10 GB).' });
+  } catch (err) {
+    console.error('Unsubscribe error:', err);
+    res.status(500).json({ error: 'Erreur lors de la résiliation.' });
+  }
+});
+
+// POST /api/user/clear-storage — Vider l'espace de stockage
+app.post('/api/user/clear-storage', async (req, res) => {
+  const { userId } = req.body;
+  if (!userId) return res.status(400).json({ error: 'userId requis' });
+
+  try {
+    const db = getDB();
+    const userEvents = await db.all('SELECT id FROM events WHERE creatorId = ?', userId);
+    const eventIds = userEvents.map(e => e.id);
+
+    for (const eventId of eventIds) {
+      const photos = await db.all('SELECT path FROM photos WHERE eventId = ?', eventId);
+      for (const p of photos) {
+        const absolutePath = path.join(__dirname, p.path);
+        await fs.unlink(absolutePath).catch(() => {});
+      }
+      await db.run('DELETE FROM photos WHERE eventId = ?', eventId);
+      await db.run('UPDATE events SET storageUsedBytes = 0 WHERE id = ?', eventId);
+    }
+
+    await db.run('UPDATE users SET storageUsedBytes = 0 WHERE id = ?', userId);
+
+    res.json({ success: true, message: 'Espace de stockage vidé avec succès. Toutes vos photos d\'événements ont été supprimées.' });
+  } catch (err) {
+    console.error('Clear storage error:', err);
+    res.status(500).json({ error: 'Erreur lors de la suppression des photos.' });
+  }
+});
+
+// POST /api/user/delete-account — Désinscription / Suppression de compte
+app.post('/api/user/delete-account', async (req, res) => {
+  const { userId } = req.body;
+  if (!userId) return res.status(400).json({ error: 'userId requis' });
+
+  try {
+    const db = getDB();
+
+    // 1. Delete all event photos from disk
+    const userEvents = await db.all('SELECT id FROM events WHERE creatorId = ?', userId);
+    for (const event of userEvents) {
+      const photos = await db.all('SELECT path FROM photos WHERE eventId = ?', event.id);
+      for (const p of photos) {
+        const absolutePath = path.join(__dirname, p.path);
+        await fs.unlink(absolutePath).catch(() => {});
+      }
+    }
+
+    // 2. Delete member selfies
+    const userMemberships = await db.all('SELECT selfiePath FROM event_members WHERE userId = ?', userId);
+    for (const m of userMemberships) {
+      if (m.selfiePath) {
+        const absolutePath = path.join(__dirname, m.selfiePath);
+        await fs.unlink(absolutePath).catch(() => {});
+      }
+    }
+
+    // Delete user selfie from users table
+    const userRec = await db.get('SELECT selfiePath FROM users WHERE id = ?', userId);
+    if (userRec && userRec.selfiePath) {
+      const absolutePath = path.join(__dirname, userRec.selfiePath);
+      await fs.unlink(absolutePath).catch(() => {});
+    }
+
+    // 3. Delete user record (cascading deletes events, memberships, subscriptions, photos, etc. from DB)
+    await db.run('DELETE FROM users WHERE id = ?', userId);
+
+    console.log(`[USER DELETED] User ID: ${userId} successfully deleted account.`);
+    res.json({ success: true, message: 'Compte supprimé avec succès.' });
+  } catch (err) {
+    console.error('Delete account error:', err);
+    res.status(500).json({ error: 'Erreur lors de la suppression du compte.' });
   }
 });
 

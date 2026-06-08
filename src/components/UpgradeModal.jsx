@@ -3,6 +3,7 @@ import { X, Check, Sparkles, ShieldCheck, CreditCard, Loader2 } from 'lucide-rea
 
 export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent, onUpgradeSuccess }) {
   const [activeTab, setActiveTab] = useState('subscription'); // 'subscription' | 'event'
+  const [billingCycle, setBillingCycle] = useState('yearly'); // 'monthly' | 'yearly'
   const [selectedPlan, setSelectedPlan] = useState(null); // plan object to checkout
   const [checkoutStep, setCheckoutStep] = useState('plans'); // 'plans' | 'payment' | 'processing' | 'success'
   const [cardNumber, setCardNumber] = useState('');
@@ -20,7 +21,7 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
       period: '',
       color: 'var(--text-muted)',
       badge: 'Plan Actuel',
-      quota: '20 GB',
+      quota: '10 GB',
       features: [
         'Queue d\'upload (2 slots simultanés)',
         'Redimensionnement auto des photos (1920px max)',
@@ -31,8 +32,8 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
     {
       id: 'starter',
       name: '⭐ Starter',
-      price: '19€',
-      period: '/ an',
+      price: billingCycle === 'yearly' ? '19.99€' : '2.99€',
+      period: billingCycle === 'yearly' ? '/ an' : '/ mois',
       color: '#c9a227',
       badge: 'Populaire',
       quota: '50 GB',
@@ -46,8 +47,8 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
     {
       id: 'pro',
       name: '🚀 Pro',
-      price: '49€',
-      period: '/ an',
+      price: billingCycle === 'yearly' ? '49.99€' : '5.99€',
+      period: billingCycle === 'yearly' ? '/ an' : '/ mois',
       color: '#7c3aed',
       badge: 'Professionnel',
       quota: '100 GB',
@@ -64,28 +65,28 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
     {
       id: 'event_s',
       name: '📦 Event S',
-      price: '9€',
-      period: '/ event',
+      price: '9.99€',
+      period: '/ 3 mois',
       color: '#06b6d4',
-      quota: '10 GB',
+      quota: '25 GB',
       features: [
-        'Stockage dédié de 10 GB pour cet événement',
+        'Stockage dédié de 25 GB pour cet événement',
+        'Valable pendant 3 mois',
         'Qualité originale (aucun redimensionnement)',
-        'Accès illimité pour tous les invités',
         'Scan IA ultra-rapide'
       ]
     },
     {
       id: 'event_m',
       name: '📦 Event M',
-      price: '19€',
-      period: '/ event',
+      price: '19.99€',
+      period: '/ 3 mois',
       color: '#3b82f6',
       badge: 'Recommandé',
-      quota: '30 GB',
+      quota: '60 GB',
       features: [
-        'Stockage dédié de 30 GB pour cet événement',
-        'Qualité originale (aucun redimensionnement)',
+        'Stockage dédié de 60 GB pour cet événement',
+        'Valable pendant 3 mois',
         'Idéal pour les mariages et soirées privées',
         'Scan IA ultra-rapide'
       ]
@@ -93,13 +94,13 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
     {
       id: 'event_l',
       name: '📦 Event L',
-      price: '39€',
-      period: '/ event',
+      price: '29.99€',
+      period: '/ 4 mois',
       color: '#ec4899',
       quota: '100 GB',
       features: [
         'Stockage dédié de 100 GB pour cet événement',
-        'Qualité originale (aucun redimensionnement)',
+        'Valable pendant 4 mois',
         'Idéal pour les festivals et grands événements publics',
         'Scan IA ultra-rapide'
       ]
@@ -210,6 +211,45 @@ export default function UpgradeModal({ isOpen, onClose, currentUser, activeEvent
                 Payer à l'Événement (Single-Use)
               </button>
             </div>
+
+            {/* Billing Cycle Toggle for Subscriptions */}
+            {activeTab === 'subscription' && (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: billingCycle === 'monthly' ? 'var(--text-main)' : 'var(--text-muted)' }}>Mensuel</span>
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle(c => c === 'monthly' ? 'yearly' : 'monthly')}
+                  style={{
+                    width: '42px',
+                    height: '24px',
+                    borderRadius: '99px',
+                    background: 'var(--color-primary)',
+                    border: 'none',
+                    position: 'relative',
+                    cursor: 'pointer',
+                    padding: '2px',
+                    transition: 'all 0.2s',
+                    outline: 'none'
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      background: 'white',
+                      position: 'absolute',
+                      top: '2px',
+                      left: billingCycle === 'yearly' ? '20px' : '2px',
+                      transition: 'all 0.2s'
+                    }}
+                  />
+                </button>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: billingCycle === 'yearly' ? 'var(--text-main)' : 'var(--text-muted)' }}>
+                  Annuel <span style={{ fontSize: '0.7rem', color: '#10b981', background: 'rgba(16, 185, 129, 0.12)', padding: '0.1rem 0.4rem', borderRadius: '4px', marginLeft: '0.25rem' }}>-45%</span>
+                </span>
+              </div>
+            )}
 
             {/* Plans Grid */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '1rem' }}>

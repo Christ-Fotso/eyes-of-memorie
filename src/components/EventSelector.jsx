@@ -814,6 +814,21 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   {isLoading ? 'Enregistrement...' : 'Enregistrer'}
                 </button>
               </div>
+
+              {!currentUser.isAnonymous && (
+                <div style={{ borderTop: '1px solid var(--glass-border)', marginTop: '1.5rem', paddingTop: '1.25rem', textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    className="btn-upgrade w-full"
+                    onClick={() => {
+                      setShowProfileModal(false);
+                      setShowUpgradeModal(true);
+                    }}
+                  >
+                    💎 Passer Premium
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

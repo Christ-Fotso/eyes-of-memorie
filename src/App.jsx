@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link } from 'lucide-react';
+import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard } from 'lucide-react';
 import { useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
@@ -15,6 +15,7 @@ import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsOfService from './components/TermsOfService';
 import NotFound from './components/NotFound';
 import UpgradeModal from './components/UpgradeModal';
+import SubscriptionManager from './components/SubscriptionManager';
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -401,6 +402,11 @@ export default function App() {
                   </button>
                   {showMenu && (
                     <div className="dropdown-menu">
+                      {!currentUser.isAnonymous && (
+                        <button className="dropdown-item" onClick={() => window.location.href = '/subscription'}>
+                          <CreditCard size={16} /> Gérer mon compte
+                        </button>
+                      )}
                       <button className="dropdown-item" onClick={() => window.location.href = '/about'}>
                         <Info size={16} /> À propos de nous
                       </button>
@@ -426,7 +432,7 @@ export default function App() {
                     className="btn-upgrade nav-upgrade-btn"
                     onClick={() => setShowUpgradeModal(true)}
                   >
-                    💎 <span>Upgrade Plan</span>
+                    💎 <span>Passer Premium</span>
                   </button>
                   <UserButton 
                     appearance={{
@@ -468,6 +474,8 @@ export default function App() {
           <PrivacyPolicy onBack={() => window.location.href = '/'} />
         ) : window.location.pathname === '/terms' ? (
           <TermsOfService onBack={() => window.location.href = '/'} />
+        ) : (window.location.pathname === '/subscription' && currentUser && !currentUser.isAnonymous) ? (
+          <SubscriptionManager currentUser={currentUser} onBack={() => window.location.href = '/'} onLogout={handleLogout} />
         ) : window.location.pathname !== '/' ? (
           <NotFound onBack={() => window.location.href = '/'} />
         ) : !currentUser ? (
