@@ -1323,10 +1323,12 @@ async function checkSystemAdmin(req, res, next) {
   }
 
   const userId = req.headers['x-user-id'];
+  console.log('[DEBUG] checkSystemAdmin userId:', userId);
   if (userId) {
     try {
       const db = getDB();
       const user = await db.get('SELECT role FROM users WHERE id = ?', userId);
+      console.log('[DEBUG] checkSystemAdmin user:', user);
       if (user && user.role === 'admin') {
         return next();
       }
