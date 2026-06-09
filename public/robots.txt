@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /premium
+Disallow: /subscription
 
 Sitemap: https://pulseverse.shop/sitemap.xml
