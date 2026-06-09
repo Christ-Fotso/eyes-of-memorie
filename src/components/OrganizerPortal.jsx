@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle } from 'lucide-react';
 import { resizeImageToMax } from '../utils/faceApi';
 import { useUploadQueue } from '../hooks/useUploadQueue';
-import UpgradeModal from './UpgradeModal';
 
 export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
@@ -10,7 +9,6 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [guests, setGuests] = useState([]);
   const [fileErrors, setFileErrors] = useState([]);
   const [eventQuota, setEventQuota] = useState(null); // { storageUsedBytes, storageQuotaBytes, percentUsed, plan }
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // Upload Queue via hook
   const {
@@ -307,7 +305,7 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                 </span>
                 <button
                   className="btn-upgrade"
-                  onClick={() => setShowUpgradeModal(true)}
+                  onClick={() => window.location.href = '/premium'}
                   style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
                 >
                   ⬆️ Passer Premium
@@ -811,17 +809,6 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
           </div>
         </div>
       )}
-      {/* Upgrade Plan Modal */}
-      <UpgradeModal 
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        currentUser={currentUser}
-        activeEvent={event}
-        onUpgradeSuccess={() => {
-          fetchEventQuota();
-          fetchStats();
-        }}
-      />
     </div>
   );
 }

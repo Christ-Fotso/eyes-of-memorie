@@ -14,7 +14,7 @@ import AboutUs from './components/AboutUs';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsOfService from './components/TermsOfService';
 import NotFound from './components/NotFound';
-import UpgradeModal from './components/UpgradeModal';
+import PremiumPlans from './components/PremiumPlans';
 import SubscriptionManager from './components/SubscriptionManager';
 
 export default function App() {
@@ -56,7 +56,6 @@ export default function App() {
   const [inviteCode, setInviteCode] = useState(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -430,7 +429,7 @@ export default function App() {
                 <>
                   <button
                     className="btn-upgrade nav-upgrade-btn"
-                    onClick={() => setShowUpgradeModal(true)}
+                    onClick={() => window.location.href = '/premium'}
                   >
                     💎 <span>Passer Premium</span>
                   </button>
@@ -476,6 +475,21 @@ export default function App() {
           <TermsOfService onBack={() => window.location.href = '/'} />
         ) : (window.location.pathname === '/subscription' && currentUser && !currentUser.isAnonymous) ? (
           <SubscriptionManager currentUser={currentUser} onBack={() => window.location.href = '/'} onLogout={handleLogout} />
+        ) : (window.location.pathname === '/premium' && currentUser && !currentUser.isAnonymous) ? (
+          <PremiumPlans 
+            currentUser={currentUser} 
+            activeEvent={activeEvent} 
+            onBack={() => window.history.back()} 
+            onUpgradeSuccess={(quotaBytes, newPlan) => {
+              if (activeEvent && newPlan.startsWith('event_')) {
+                setActiveEvent(prev => ({
+                  ...prev,
+                  plan: newPlan,
+                  storageQuotaBytes: quotaBytes
+                }));
+              }
+            }}
+          />
         ) : window.location.pathname !== '/' ? (
           <NotFound onBack={() => window.location.href = '/'} />
         ) : !currentUser ? (
@@ -708,23 +722,6 @@ export default function App() {
           </div>
         )}
       </main>
-      {/* Upgrade Plan Modal */}
-      <UpgradeModal 
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        currentUser={currentUser}
-        activeEvent={activeEvent}
-        onUpgradeSuccess={(quotaBytes, newPlan) => {
-          if (activeEvent && newPlan.startsWith('event_')) {
-            setActiveEvent(prev => ({
-              ...prev,
-              plan: newPlan,
-              storageQuotaBytes: quotaBytes
-            }));
-          }
-          window.location.reload();
-        }}
-      />
     </div>
   );
 }

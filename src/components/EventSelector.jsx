@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Calendar, Plus, DoorOpen, Image as ImageIcon, Heart, Gift, GlassWater, Landmark, User, Camera, Upload, AlertTriangle, HardDrive } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
-import UpgradeModal from './UpgradeModal';
 
 const isCameraSupported = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
@@ -12,7 +11,6 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [quotaData, setQuotaData] = useState(null); // { plan, storageUsedBytes, storageQuotaBytes, percentUsed }
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   // Form States
   const [eventName, setEventName] = useState('');
@@ -430,7 +428,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
             </span>
             <button
               className="btn-upgrade"
-              onClick={() => setShowUpgradeModal(true)}
+              onClick={() => window.location.href = '/premium'}
             >
               ⬆️ {quotaData.plan === 'free' ? 'Passer Premium' : quotaData.plan === 'starter' ? 'Passer Pro' : 'Upgrader'}
             </button>
@@ -822,7 +820,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                     className="btn-upgrade w-full"
                     onClick={() => {
                       setShowProfileModal(false);
-                      setShowUpgradeModal(true);
+                      window.location.href = '/premium';
                     }}
                   >
                     💎 Passer Premium
@@ -834,16 +832,6 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
         </div>
       )}
 
-      {/* Upgrade Plan Modal */}
-      <UpgradeModal 
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        currentUser={currentUser}
-        onUpgradeSuccess={() => {
-          fetchQuota();
-          fetchEvents();
-        }}
-      />
     </div>
   );
 }

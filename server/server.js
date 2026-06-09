@@ -1213,11 +1213,11 @@ const ADMIN_KEY = process.env.ADMIN_KEY || 'admin_secret_key_change_me';
 
 const PLAN_QUOTAS = {
   free:     10737418240,   // 10 GB
-  starter:  53687091200,   // 50 GB
+  starter:  64424509440,   // 60 GB
   pro:      107374182400,  // 100 GB
-  event_s:  26843545600,   // 25 GB
+  event_s:  32212254720,   // 30 GB
   event_m:  64424509440,   // 60 GB
-  event_l:  107374182400,  // 100 GB
+  event_l:  106300440576,  // 99 GB
 };
 
 // GET /api/user/quota — quota de stockage de l'utilisateur et de ses événements
@@ -1283,9 +1283,14 @@ app.post('/api/payments/mock-checkout', async (req, res) => {
         plan, quotaBytes, eventId
       );
     } else {
-      // 1 year subscription for Starter/Pro
+      // monthly or yearly subscription for Starter/Pro
       const expiresAt = new Date();
-      expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+      const cycle = req.body.billingCycle || 'yearly';
+      if (cycle === 'monthly') {
+        expiresAt.setMonth(expiresAt.getMonth() + 1);
+      } else {
+        expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+      }
       await db.run(
         'UPDATE users SET plan = ?, planExpiresAt = ? WHERE id = ?',
         plan, expiresAt.toISOString(), userId
@@ -1293,11 +1298,12 @@ app.post('/api/payments/mock-checkout', async (req, res) => {
     }
 
     // Insert payment record
+    const subExpiresAt = isEvent ? null : expiresAt.toISOString();
     await db.run(
       `INSERT INTO subscriptions (id, userId, type, plan, eventId, status, quotaBytes, createdAt, expiresAt, amount, notes)
        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
-      subId, userId || null, isEvent ? 'event' : 'yearly', plan, eventId || null,
-      quotaBytes, now, isEvent ? null : new Date(Date.now() + 365*24*60*60*1000).toISOString(), amount || null, 'Simulation de paiement Stripe Mock réussie'
+      subId, userId || null, isEvent ? 'event' : (req.body.billingCycle || 'yearly'), plan, eventId || null,
+      quotaBytes, now, subExpiresAt, amount || null, 'Simulation de paiement Stripe Mock réussie'
     );
 
     // Create Admin notification
