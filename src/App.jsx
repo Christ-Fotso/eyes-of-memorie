@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Camera, Search, Settings, Users, User, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard } from 'lucide-react';
-import { useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
+import { ClerkProvider, useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
 import EventSelector from './components/EventSelector';
@@ -492,6 +492,8 @@ export default function App() {
           <SignInPage />
         ) : window.location.pathname === '/sign-up' ? (
           <SignUpPage />
+        ) : window.location.pathname === '/sso-callback' ? (
+          <AuthenticateWithRedirectCallback signInForceRedirectUrl="/" signUpForceRedirectUrl="/" />
         ) : window.location.pathname === '/subscription' ? (
           (!currentUser || currentUser.isAnonymous) ? (
             <Redirect to="/sign-in" />
