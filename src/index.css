@@ -2906,12 +2906,15 @@ h1, h2, h3, h4, h5, h6 {
   }
   
   .event-storage-gauge-area {
-    justify-content: space-between;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     max-width: 100%;
     width: 100%;
   }
 
   .event-storage-bar-wrapper {
     max-width: 100%;
+    flex: 1 1 100%;
   }
 }

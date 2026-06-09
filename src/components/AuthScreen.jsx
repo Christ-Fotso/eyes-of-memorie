@@ -169,7 +169,10 @@ export default function AuthScreen({ onLoginSuccess, onBack, inviteCode, onCance
                     type="button" 
                     className="btn w-full" 
                     disabled={isLoading}
-                    onClick={() => setShowAuthForms(true)}
+                    onClick={() => {
+                      // Redirect to sign in, preserving the invite code in URL
+                      window.location.href = '/sign-in';
+                    }}
                     style={{ padding: '0.85rem' }}
                   >
                     Se connecter ou Créer un compte

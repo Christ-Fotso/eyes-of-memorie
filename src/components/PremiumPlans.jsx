@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Check, Sparkles, ShieldCheck, CreditCard, Loader2 } from 'lucide-react';
 
 export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgradeSuccess }) {
@@ -55,7 +55,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
         },
         {
           id: 'starter',
-          name: '⭐ Starter',
+          name: 'Starter',
           price: billingCycle === 'yearly' ? '21.99€' : '3.49€',
           period: billingCycle === 'yearly' ? '/ an' : '/ mois',
           color: '#c9a227',
@@ -70,7 +70,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
         },
         {
           id: 'pro',
-          name: '🚀 Pro',
+          name: 'Pro',
           price: billingCycle === 'yearly' ? '35.99€' : '4.99€',
           period: billingCycle === 'yearly' ? '/ an' : '/ mois',
           color: '#7c3aed',
@@ -97,7 +97,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
     : [
         {
           id: 'event_s',
-          name: '📦 Event S',
+          name: 'Event S',
           price: '9.99€',
           period: '/ 3 mois',
           color: '#06b6d4',
@@ -111,7 +111,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
         },
         {
           id: 'event_m',
-          name: '📦 Event M',
+          name: 'Event M',
           price: '17.99€',
           period: '/ 4 mois',
           color: '#3b82f6',
@@ -126,7 +126,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
         },
         {
           id: 'event_l',
-          name: '📦 Event L',
+          name: 'Event L',
           price: '25.99€',
           period: '/ 6 mois',
           color: '#ec4899',
@@ -331,7 +331,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
                   </div>
 
                   <div style={{ background: 'rgba(0, 0, 0, 0.02)', border: '1px solid var(--glass-border)', padding: '0.5rem 0.75rem', borderRadius: '8px', textAlign: 'center', fontSize: '0.9rem', fontWeight: 700, marginBottom: '1.25rem' }}>
-                    ⚡ {plan.quota} stockage
+                    {plan.quota} stockage
                   </div>
 
                   <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 2rem 0', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -363,7 +363,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
           </div>
           {activeTab === 'event' && !activeEvent && (
             <p style={{ fontSize: '0.8rem', color: '#ef4444', textAlign: 'center', marginTop: '0.5rem' }}>
-              ⚠️ Rejoignez ou sélectionnez d'abord un événement pour acheter un booster individuel.
+              Veuillez rejoindre ou sélectionner un événement pour acheter un stockage événementiel individuel.
             </p>
           )}
         </>

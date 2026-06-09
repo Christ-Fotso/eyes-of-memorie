@@ -8,10 +8,6 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
   const [error, setError] = useState('');
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
-  useEffect(() => {
-    fetchQuota();
-  }, []);
-
   const fetchQuota = async () => {
     setIsLoading(true);
     try {
@@ -28,6 +24,10 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchQuota();
+  }, []);
 
   const handleUnsubscribe = async () => {
     if (!window.confirm('Voulez-vous vraiment résilier votre abonnement premium ? Vos quotas repasseront au plan Gratuit (10 GB).')) return;
@@ -143,7 +143,7 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
                 <span style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                  Plan {quotaData.plan === 'free' ? 'Gratuit' : quotaData.plan === 'starter' ? 'Starter ⭐' : 'Pro 🚀'}
+                  Plan {quotaData.plan === 'free' ? 'Gratuit' : quotaData.plan === 'starter' ? 'Starter' : 'Pro'}
                 </span>
                 <span className={`plan-badge plan-badge--${quotaData.plan}`} style={{ fontSize: '0.65rem' }}>
                   {quotaData.plan === 'free' ? 'Base' : 'Premium'}

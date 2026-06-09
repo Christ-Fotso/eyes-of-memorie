@@ -398,8 +398,8 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                 <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Stockage</span>
                 <span className={`plan-badge plan-badge--${quotaData.plan}`}>
                   {quotaData.plan === 'free'    && 'Gratuit'}
-                  {quotaData.plan === 'starter' && '⭐ Starter'}
-                  {quotaData.plan === 'pro'     && '🚀 Pro'}
+                  {quotaData.plan === 'starter' && 'Starter'}
+                  {quotaData.plan === 'pro'     && 'Pro'}
                   {!['free','starter','pro'].includes(quotaData.plan) && quotaData.plan}
                 </span>
               </div>
@@ -430,7 +430,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
               className="btn-upgrade"
               onClick={() => window.location.href = '/premium'}
             >
-              ⬆️ {quotaData.plan === 'free' ? 'Passer Premium' : quotaData.plan === 'starter' ? 'Passer Pro' : 'Upgrader'}
+              {quotaData.plan === 'free' ? 'Passer Premium' : quotaData.plan === 'starter' ? 'Passer Pro' : 'Upgrader'}
             </button>
           </div>
         </div>

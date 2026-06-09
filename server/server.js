@@ -5,6 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
 import { existsSync } from 'fs';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { initDB, getDB, hashPassword, verifyPassword } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,6 +14,29 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Security Middleware: Set HTTP headers to protect against common web vulnerabilities (XSS, clickjacking, etc.)
+app.use(helmet({
+  crossOriginResourcePolicy: false, // Permettre le chargement des images cross-origin si nécessaire
+}));
+
+// Security Middleware: Rate Limiting to prevent brute-force and DDoS (BurpSuite repetitive requests)
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // Limit each IP to 1000 requests per windowMs
+  message: { error: 'Trop de requêtes depuis cette IP, veuillez réessayer plus tard.' }
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 50, // Limit each IP to 50 login/register requests per windowMs
+  message: { error: 'Trop de tentatives de connexion, veuillez réessayer dans 15 minutes.' }
+});
+
+app.use(globalLimiter);
+
+// Appliquer le limiteur strict sur les routes d'authentification
+app.use('/api/auth/', authLimiter);
 
 // Enable CORS and JSON parsing (increase limit for base64 uploads)
 app.use(cors());
@@ -69,7 +94,22 @@ const storage = multer.diskStorage({
     cb(null, 'event-' + uniqueSuffix + path.extname(file.originalname));
   }
 });
-const upload = multer({ storage });
+
+// File filter to strictly allow only images (prevent RCE/malicious uploads)
+const fileFilter = (req, file, cb) => {
+  const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
+  if (allowedMimeTypes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Type de fichier non autorisé. Seules les images (JPG, PNG, WEBP) sont acceptées.'), false);
+  }
+};
+
+const upload = multer({ 
+  storage,
+  fileFilter,
+  limits: { fileSize: 20 * 1024 * 1024 } // Limit to 20MB per photo
+});
 
 /**
  * -------------------------------------------------------------

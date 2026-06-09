@@ -274,11 +274,11 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                   <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>Stockage événement</span>
                   <span className={`plan-badge plan-badge--${eventQuota.plan || 'free'}`}>
                     {eventQuota.plan === 'free'    && 'Gratuit'}
-                    {eventQuota.plan === 'starter' && '⭐ Starter'}
-                    {eventQuota.plan === 'pro'     && '🚀 Pro'}
-                    {eventQuota.plan === 'event_s' && '📦 Event S'}
-                    {eventQuota.plan === 'event_m' && '📦 Event M'}
-                    {eventQuota.plan === 'event_l' && '📦 Event L'}
+                    {eventQuota.plan === 'starter' && 'Starter'}
+                    {eventQuota.plan === 'pro'     && 'Pro'}
+                    {eventQuota.plan === 'event_s' && 'Event S'}
+                    {eventQuota.plan === 'event_m' && 'Event M'}
+                    {eventQuota.plan === 'event_l' && 'Event L'}
                     {!eventQuota.plan && 'Gratuit'}
                   </span>
                   {eventQuota.percentUsed >= 90 && (
@@ -308,7 +308,7 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                   onClick={() => window.location.href = '/premium'}
                   style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
                 >
-                  ⬆️ Passer Premium
+                  Passer Premium
                 </button>
               </div>
             </div>

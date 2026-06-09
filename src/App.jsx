@@ -17,6 +17,15 @@ import NotFound from './components/NotFound';
 import PremiumPlans from './components/PremiumPlans';
 import SubscriptionManager from './components/SubscriptionManager';
 import AdminDashboard from './components/AdminDashboard';
+import SignInPage from './components/SignInPage';
+import SignUpPage from './components/SignUpPage';
+
+const Redirect = ({ to }) => {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return null;
+};
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -35,7 +44,6 @@ export default function App() {
       return null;
     }
   });
-  const [showAuth, setShowAuth] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   
   // Event Session
@@ -255,7 +263,6 @@ export default function App() {
     setActiveEvent(null);
     setConfigEvent(null);
     setActiveTab('gallery');
-    setShowAuth(false);
   };
 
   // Déconnexion locale si l'utilisateur s'est déconnecté de Clerk
@@ -464,7 +471,7 @@ export default function App() {
               <button className={`nav-btn ${window.location.pathname === '/terms' ? 'active' : ''}`} onClick={() => window.location.href = '/terms'}>
                 <FileText size={16} /> <span>Conditions</span>
               </button>
-              <button onClick={() => { setShowAuth(true); window.location.href = '/'; }} className="btn btn-secondary nav-btn" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 600, padding: '0.45rem 1rem' }}>
+              <button onClick={() => window.location.href = '/sign-in'} className="btn btn-secondary nav-btn" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 600, padding: '0.45rem 1rem' }}>
                 <User size={14} />
                 <span>Se connecter</span>
               </button>
@@ -481,45 +488,61 @@ export default function App() {
           <PrivacyPolicy onBack={() => window.location.href = '/'} />
         ) : window.location.pathname === '/terms' ? (
           <TermsOfService onBack={() => window.location.href = '/'} />
-        ) : (window.location.pathname === '/subscription' && currentUser && !currentUser.isAnonymous) ? (
-          <SubscriptionManager currentUser={currentUser} onBack={() => window.location.href = '/'} onLogout={handleLogout} />
-        ) : (window.location.pathname === '/admin' && currentUser && (currentUser.role === 'admin' || currentUser.email === 'fotsoarole@yahoo.com')) ? (
-          <AdminDashboard currentUser={currentUser} onBack={() => window.location.href = '/'} />
-        ) : (window.location.pathname === '/premium' && currentUser && !currentUser.isAnonymous) ? (
-          <PremiumPlans 
-            currentUser={currentUser} 
-            activeEvent={activeEvent} 
-            onBack={() => window.history.back()} 
-            onUpgradeSuccess={(quotaBytes, newPlan) => {
-              if (activeEvent && newPlan.startsWith('event_')) {
-                setActiveEvent(prev => ({
-                  ...prev,
-                  plan: newPlan,
-                  storageQuotaBytes: quotaBytes
-                }));
-              }
-            }}
-          />
+        ) : window.location.pathname === '/sign-in' ? (
+          <SignInPage />
+        ) : window.location.pathname === '/sign-up' ? (
+          <SignUpPage />
+        ) : window.location.pathname === '/subscription' ? (
+          (!currentUser || currentUser.isAnonymous) ? (
+            <Redirect to="/sign-in" />
+          ) : (
+            <SubscriptionManager currentUser={currentUser} onBack={() => window.location.href = '/'} onLogout={handleLogout} />
+          )
+        ) : window.location.pathname === '/admin' ? (
+          (!currentUser) ? (
+            <Redirect to="/sign-in" />
+          ) : (currentUser.role === 'admin' || currentUser.email === 'fotsoarole@yahoo.com') ? (
+            <AdminDashboard currentUser={currentUser} onBack={() => window.location.href = '/'} />
+          ) : (
+            <Redirect to="/" />
+          )
+        ) : window.location.pathname === '/premium' ? (
+          (!currentUser || currentUser.isAnonymous) ? (
+            <Redirect to="/sign-in" />
+          ) : (
+            <PremiumPlans 
+              currentUser={currentUser} 
+              activeEvent={activeEvent} 
+              onBack={() => window.history.back()} 
+              onUpgradeSuccess={(quotaBytes, newPlan) => {
+                if (activeEvent && newPlan.startsWith('event_')) {
+                  setActiveEvent(prev => ({
+                    ...prev,
+                    plan: newPlan,
+                    storageQuotaBytes: quotaBytes
+                  }));
+                }
+              }}
+            />
+          )
         ) : window.location.pathname !== '/' ? (
           <NotFound onBack={() => window.location.href = '/'} />
         ) : !currentUser ? (
           /* Landing Page or Auth Screen when not logged in */
-          (!showAuth && !inviteCode) ? (
-            <LandingPage onStart={() => setShowAuth(true)} onLoginClick={() => setShowAuth(true)} />
+          (!inviteCode) ? (
+            <LandingPage onStart={() => window.location.href = '/sign-up'} onLoginClick={() => window.location.href = '/sign-in'} />
           ) : (
             <AuthScreen 
               onLoginSuccess={(user) => {
                 setCurrentUser(user);
-                setShowAuth(false);
               }} 
-              onBack={inviteCode ? null : () => setShowAuth(false)} 
+              onBack={null} 
               inviteCode={inviteCode}
               onCancelInvite={() => {
                 const url = new URL(window.location.href);
                 url.searchParams.delete('invite');
                 window.history.replaceState({}, '', url.pathname + url.search);
                 setInviteCode(null);
-                setShowAuth(false);
               }}
             />
           )
