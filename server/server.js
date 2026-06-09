@@ -18,6 +18,7 @@ const PORT = process.env.PORT || 5000;
 // Security Middleware: Set HTTP headers to protect against common web vulnerabilities (XSS, clickjacking, etc.)
 app.use(helmet({
   crossOriginResourcePolicy: false, // Permettre le chargement des images cross-origin si nécessaire
+  contentSecurityPolicy: false, // Désactivé temporairement car il bloque les scripts de Clerk.com
 }));
 
 // Security Middleware: Rate Limiting to prevent brute-force and DDoS (BurpSuite repetitive requests)
