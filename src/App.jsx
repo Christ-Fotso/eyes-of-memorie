@@ -503,7 +503,7 @@ export default function App() {
         ) : window.location.pathname === '/admin' ? (
           (!currentUser) ? (
             <Redirect to="/sign-in" />
-          ) : (currentUser.role === 'admin' || currentUser.email === 'fotsoarole@yahoo.com') ? (
+          ) : (currentUser.role === 'admin' || currentUser.email === 'fotsoarole@yahoo.com' || currentUser.id === 'user_3EsqV4y0XPhXRuCHHIHHQ768trR') ? (
             <AdminDashboard currentUser={currentUser} onBack={() => window.location.href = '/'} />
           ) : (
             <Redirect to="/" />
