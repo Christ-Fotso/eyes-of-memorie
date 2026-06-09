@@ -16,7 +16,7 @@ export default function SignInPage() {
           <span className="brand-name" style={{ fontSize: '1.5rem', fontWeight: 700 }}>Eyes of Memorie</span>
         </div>
         <div style={{ zIndex: 10 }}>
-          <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" forceRedirectUrl="/" />
+          <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/" />
         </div>
       </div>
     </div>
