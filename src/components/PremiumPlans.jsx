@@ -11,99 +11,134 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
   const [cvc, setCvc] = useState('');
   const [error, setError] = useState('');
 
-  const subscriptionPlans = [
-    {
-      id: 'free',
-      name: 'Gratuit',
-      price: '0€',
-      period: '',
-      color: 'var(--text-muted)',
-      badge: 'Plan Actuel',
-      quota: '10 GB',
-      features: [
-        'Queue d\'upload (2 slots simultanés)',
-        'Redimensionnement auto des photos (1920px max)',
-        'Scan IA de visages local',
-        'Sélection multiple & Téléchargement direct'
-      ]
-    },
-    {
-      id: 'starter',
-      name: '⭐ Starter',
-      price: billingCycle === 'yearly' ? '21.99€' : '3.49€',
-      period: billingCycle === 'yearly' ? '/ an' : '/ mois',
-      color: '#c9a227',
-      badge: 'Populaire',
-      quota: '60 GB',
-      features: [
-        'Espace total de stockage augmenté à 60 GB',
-        'Queue d\'upload accélérée (3 slots simultanés)',
-        'Qualité originale (aucun redimensionnement)',
-        'Support standard sous 48h'
-      ]
-    },
-    {
-      id: 'pro',
-      name: '🚀 Pro',
-      price: billingCycle === 'yearly' ? '35.99€' : '4.99€',
-      period: billingCycle === 'yearly' ? '/ an' : '/ mois',
-      color: '#7c3aed',
-      badge: 'Professionnel',
-      quota: '100 GB',
-      features: [
-        'Espace total de stockage augmenté à 100 GB',
-        'Queue d\'upload accélérée (3 slots simultanés)',
-        'Qualité originale (aucun redimensionnement)',
-        'Support prioritaire premium sous 12h'
-      ]
-    }
-  ];
+  const [plans, setPlans] = useState([]);
 
-  const eventPlans = [
-    {
-      id: 'event_s',
-      name: '📦 Event S',
-      price: '9.99€',
-      period: '/ 3 mois',
-      color: '#06b6d4',
-      quota: '30 GB',
-      features: [
-        'Stockage dédié de 30 GB pour cet événement',
-        'Valable pendant 3 mois',
-        'Qualité originale (aucun redimensionnement)',
-        'Scan IA ultra-rapide'
-      ]
-    },
-    {
-      id: 'event_m',
-      name: '📦 Event M',
-      price: '17.99€',
-      period: '/ 4 mois',
-      color: '#3b82f6',
-      badge: 'Recommandé',
-      quota: '60 GB',
-      features: [
-        'Stockage dédié de 60 GB pour cet événement',
-        'Valable pendant 4 mois',
-        'Idéal pour les mariages et soirées privées',
-        'Scan IA ultra-rapide'
-      ]
-    },
-    {
-      id: 'event_l',
-      name: '📦 Event L',
-      price: '25.99€',
-      period: '/ 6 mois',
-      color: '#ec4899',
-      quota: '99 GB',
-      features: [
-        'Stockage dédié de 99 GB pour cet événement',
-        'Valable pendant 6 mois',
-        'Idéal pour les festivals et grands événements publics',
-        'Scan IA ultra-rapide'
-      ]
+  useEffect(() => {
+    async function loadPlans() {
+      try {
+        const res = await fetch('/api/plans');
+        const data = await res.json();
+        if (data.success && data.plans && data.plans.length > 0) {
+          setPlans(data.plans);
+        }
+      } catch (err) {
+        console.error('Failed to load plans from DB:', err);
+      }
     }
-  ];
+    loadPlans();
+  }, []);
+
+  const subscriptionPlans = plans.length > 0
+    ? plans.filter(p => p.type === 'subscription').map(p => ({
+        ...p,
+        price: p.id === 'free' ? '0€' : (billingCycle === 'yearly' ? `${p.price_yearly}€` : `${p.price_monthly}€`),
+        period: p.id === 'free' ? '' : (billingCycle === 'yearly' ? '/ an' : '/ mois'),
+        color: p.id === 'free' ? 'var(--text-muted)' : p.id === 'starter' ? '#c9a227' : '#7c3aed',
+        badge: p.id === 'free' ? 'Plan Actuel' : p.id === 'starter' ? 'Populaire' : 'Professionnel',
+        quota: `${p.quota_gb} GB`
+      }))
+    : [
+        {
+          id: 'free',
+          name: 'Gratuit',
+          price: '0€',
+          period: '',
+          color: 'var(--text-muted)',
+          badge: 'Plan Actuel',
+          quota: '10 GB',
+          features: [
+            "Queue d'upload (2 slots simultanés)",
+            "Redimensionnement auto des photos (1920px max)",
+            "Scan IA de visages local",
+            "Sélection multiple & Téléchargement direct"
+          ]
+        },
+        {
+          id: 'starter',
+          name: '⭐ Starter',
+          price: billingCycle === 'yearly' ? '21.99€' : '3.49€',
+          period: billingCycle === 'yearly' ? '/ an' : '/ mois',
+          color: '#c9a227',
+          badge: 'Populaire',
+          quota: '60 GB',
+          features: [
+            "Espace total de stockage augmenté à 60 GB",
+            "Queue d'upload accélérée (3 slots simultanés)",
+            "Qualité originale (aucun redimensionnement)",
+            "Support standard sous 48h"
+          ]
+        },
+        {
+          id: 'pro',
+          name: '🚀 Pro',
+          price: billingCycle === 'yearly' ? '35.99€' : '4.99€',
+          period: billingCycle === 'yearly' ? '/ an' : '/ mois',
+          color: '#7c3aed',
+          badge: 'Professionnel',
+          quota: '100 GB',
+          features: [
+            "Espace total de stockage augmenté à 100 GB",
+            "Queue d'upload accélérée (3 slots simultanés)",
+            "Qualité originale (aucun redimensionnement)",
+            "Support prioritaire premium sous 12h"
+          ]
+        }
+      ];
+
+  const eventPlans = plans.length > 0
+    ? plans.filter(p => p.type === 'event').map(p => ({
+        ...p,
+        price: `${p.price_yearly}€`,
+        period: `/ ${p.period}`,
+        color: p.id === 'event_s' ? '#06b6d4' : p.id === 'event_m' ? '#3b82f6' : '#ec4899',
+        badge: p.id === 'event_m' ? 'Recommandé' : null,
+        quota: `${p.quota_gb} GB`
+      }))
+    : [
+        {
+          id: 'event_s',
+          name: '📦 Event S',
+          price: '9.99€',
+          period: '/ 3 mois',
+          color: '#06b6d4',
+          quota: '30 GB',
+          features: [
+            "Stockage dédié de 30 GB pour cet événement",
+            "Valable pendant 3 mois",
+            "Qualité originale (aucun redimensionnement)",
+            "Scan IA ultra-rapide"
+          ]
+        },
+        {
+          id: 'event_m',
+          name: '📦 Event M',
+          price: '17.99€',
+          period: '/ 4 mois',
+          color: '#3b82f6',
+          badge: 'Recommandé',
+          quota: '60 GB',
+          features: [
+            "Stockage dédié de 60 GB pour cet événement",
+            "Valable pendant 4 mois",
+            "Idéal pour les mariages et soirées privées",
+            "Scan IA ultra-rapide"
+          ]
+        },
+        {
+          id: 'event_l',
+          name: '📦 Event L',
+          price: '25.99€',
+          period: '/ 6 mois',
+          color: '#ec4899',
+          quota: '99 GB',
+          features: [
+            "Stockage dédié de 99 GB pour cet événement",
+            "Valable pendant 6 mois",
+            "Idéal pour les festivals et grands événements publics",
+            "Scan IA ultra-rapide"
+          ]
+        }
+      ];
 
   const handleSelectPlan = (plan) => {
     if (plan.id === 'free') return; // Cannot purchase free plan

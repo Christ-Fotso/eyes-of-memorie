@@ -130,6 +130,17 @@ export async function initDB() {
       createdAt TEXT NOT NULL,
       isRead INTEGER NOT NULL DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS plans (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      price_monthly REAL,
+      price_yearly REAL,
+      quota_gb INTEGER NOT NULL,
+      period TEXT,
+      features TEXT
+    );
   `);
 
   // Migration for existing users table
@@ -268,6 +279,133 @@ export async function initDB() {
     }
   } catch (seedError) {
     console.error('Error seeding test users:', seedError);
+  }
+
+  // Pre-seed admin user
+  try {
+    const adminEmail = 'fotsoarole@yahoo.com';
+    const existsAdmin = await db.get('SELECT 1 FROM users WHERE LOWER(email) = ?', adminEmail.toLowerCase());
+    if (!existsAdmin) {
+      const hashedPassword = hashPassword('DOliprane@1');
+      await db.run(
+        `INSERT INTO users (id, username, email, password, role) 
+         VALUES (?, ?, ?, ?, ?)`,
+        'user_admin_fotso', 'admin_arole', adminEmail, hashedPassword, 'admin'
+      );
+      console.log(`Seeded admin user: ${adminEmail}`);
+    }
+  } catch (adminSeedError) {
+    console.error('Error seeding admin user:', adminSeedError);
+  }
+
+  // Seed default plans if table is empty
+  try {
+    const planCount = await db.get('SELECT COUNT(*) as count FROM plans');
+    if (planCount.count === 0) {
+      const defaultPlans = [
+        {
+          id: 'free',
+          name: 'Gratuit',
+          type: 'subscription',
+          price_monthly: 0,
+          price_yearly: 0,
+          quota_gb: 10,
+          period: null,
+          features: JSON.stringify([
+            "Queue d'upload (2 slots simultanés)",
+            "Redimensionnement auto des photos (1920px max)",
+            "Scan IA de visages local",
+            "Sélection multiple & Téléchargement direct"
+          ])
+        },
+        {
+          id: 'starter',
+          name: '⭐ Starter',
+          type: 'subscription',
+          price_monthly: 3.49,
+          price_yearly: 21.99,
+          quota_gb: 60,
+          period: null,
+          features: JSON.stringify([
+            "Espace total de stockage augmenté à 60 GB",
+            "Queue d'upload accélérée (3 slots simultanés)",
+            "Qualité originale (aucun redimensionnement)",
+            "Support standard sous 48h"
+          ])
+        },
+        {
+          id: 'pro',
+          name: '🚀 Pro',
+          type: 'subscription',
+          price_monthly: 4.99,
+          price_yearly: 35.99,
+          quota_gb: 100,
+          period: null,
+          features: JSON.stringify([
+            "Espace total de stockage augmenté à 100 GB",
+            "Queue d'upload accélérée (3 slots simultanés)",
+            "Qualité originale (aucun redimensionnement)",
+            "Support prioritaire premium sous 12h"
+          ])
+        },
+        {
+          id: 'event_s',
+          name: '📦 Event S',
+          type: 'event',
+          price_monthly: null,
+          price_yearly: 9.99,
+          quota_gb: 30,
+          period: '3 mois',
+          features: JSON.stringify([
+            "Stockage dédié de 30 GB pour cet événement",
+            "Valable pendant 3 mois",
+            "Qualité originale (aucun redimensionnement)",
+            "Scan IA ultra-rapide"
+          ])
+        },
+        {
+          id: 'event_m',
+          name: '📦 Event M',
+          type: 'event',
+          price_monthly: null,
+          price_yearly: 17.99,
+          quota_gb: 60,
+          period: '4 mois',
+          features: JSON.stringify([
+            "Stockage dédié de 60 GB pour cet événement",
+            "Valable pendant 4 mois",
+            "Idéal pour les mariages et soirées privées",
+            "Scan IA ultra-rapide"
+          ])
+        },
+        {
+          id: 'event_l',
+          name: '📦 Event L',
+          type: 'event',
+          price_monthly: null,
+          price_yearly: 25.99,
+          quota_gb: 99,
+          period: '6 mois',
+          features: JSON.stringify([
+            "Stockage dédié de 99 GB pour cet événement",
+            "Valable pendant 6 mois",
+            "Idéal pour les festivals et grands événements publics",
+            "Scan IA ultra-rapide"
+          ])
+        }
+      ];
+
+      for (const p of defaultPlans) {
+        await db.run(
+          `INSERT INTO plans (id, name, type, price_monthly, price_yearly, quota_gb, period, features)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          p.id, p.name, p.type, p.price_monthly, p.price_yearly, p.quota_gb, p.period, p.features
+        );
+      }
+      console.log('Default plans seeded successfully.');
+    }
+  } catch (plansSeedError) {
+    console.error('Error seeding default plans:', plansSeedError);
   }
 
   return db;

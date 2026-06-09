@@ -12,11 +12,12 @@ function calculateDistance(desc1, desc2) {
   return Math.sqrt(sum);
 }
 
-export default function GuestPortal({ currentUser, event }) {
+export default function GuestPortal({ currentUser, event, onLogout }) {
   // Session member states
   const [member, setMember] = useState(null); // { userId, name, role, bio, isContributor, selfiePath }
   const [personalPhotos, setPersonalPhotos] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('filtered'); // 'filtered' | 'all'
 
   // Configuration / Editing face states
   const [isEditingFace, setIsEditingFace] = useState(false);
@@ -74,10 +75,109 @@ export default function GuestPortal({ currentUser, event }) {
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  const fetchMemberStatus = async () => {
+    if (currentUser.isAnonymous) {
+      const localProfile = localStorage.getItem(`local_profile_${event.id}`);
+      if (localProfile) {
+        setMember(JSON.parse(localProfile));
+      } else {
+        setMember({
+          userId: currentUser.id,
+          name: 'Invité temporaire',
+          role: 'Spectateur',
+          bio: '',
+          isContributor: false,
+          selfiePath: null,
+          descriptor: null
+        });
+      }
+      return;
+    }
+    try {
+      const res = await fetch(`/api/events/${event.id}/members`);
+      const data = await res.json();
+      if (data.success) {
+        const currentMember = data.members.find(m => m.userId === currentUser.id);
+        setMember(currentMember);
+      }
+    } catch (err) {
+      console.error('Error fetching member status:', err);
+    }
+  };
+
+  const fetchPersonalPhotos = async () => {
+    setIsLoading(true);
+    try {
+      const hasSelfie = member && member.selfiePath && !member.selfiePath.includes('default.jpg');
+      const fetchAll = viewMode === 'all' || !hasSelfie;
+
+      const url = fetchAll
+        ? `/api/events/${event.id}/public-photos`
+        : (currentUser.isAnonymous 
+            ? `/api/events/${event.id}/public-photos`
+            : `/api/guest-photos/${event.id}/${currentUser.id}`);
+
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.success) {
+        let activeMember = member;
+        if (currentUser.isAnonymous && !activeMember) {
+          const localProfile = localStorage.getItem(`local_profile_${event.id}`);
+          if (localProfile) activeMember = JSON.parse(localProfile);
+        }
+
+        const isFiltered = viewMode === 'filtered' && hasSelfie;
+
+        if (isFiltered && currentUser.isAnonymous && activeMember && activeMember.descriptor) {
+          // Client-side filtering for anonymous guests
+          const threshold = 0.45;
+          const matchingPhotos = [];
+          
+          for (const photo of data.photos) {
+            let matched = false;
+            let matchBox = null;
+            const photoFaces = photo.faces || [];
+            
+            for (const face of photoFaces) {
+              const distance = calculateDistance(activeMember.descriptor, face.descriptor);
+              if (distance < threshold) {
+                matched = true;
+                matchBox = face.box;
+                break;
+              }
+            }
+            
+            if (matched) {
+              matchingPhotos.push({
+                id: photo.id,
+                path: photo.path,
+                filename: photo.filename,
+                uploadedBy: photo.uploadedBy,
+                uploaderName: photo.uploaderName,
+                uploadedAt: photo.uploadedAt,
+                matchBox
+              });
+            }
+          }
+          setPersonalPhotos(matchingPhotos);
+        } else {
+          setPersonalPhotos(data.photos);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching photos:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchMemberStatus();
-    fetchPersonalPhotos();
   }, [event, currentUser]);
+
+  useEffect(() => {
+    fetchPersonalPhotos();
+  }, [event, currentUser, viewMode, member]);
 
   useEffect(() => {
     if (member && !isEditingFace) {
@@ -352,93 +452,7 @@ export default function GuestPortal({ currentUser, event }) {
     }
   };
 
-  const fetchMemberStatus = async () => {
-    if (currentUser.isAnonymous) {
-      const localProfile = localStorage.getItem(`local_profile_${event.id}`);
-      if (localProfile) {
-        setMember(JSON.parse(localProfile));
-      } else {
-        setMember({
-          userId: currentUser.id,
-          name: 'Invité temporaire',
-          role: 'Spectateur',
-          bio: '',
-          isContributor: false,
-          selfiePath: null,
-          descriptor: null
-        });
-      }
-      return;
-    }
-    try {
-      const res = await fetch(`/api/events/${event.id}/members`);
-      const data = await res.json();
-      if (data.success) {
-        const currentMember = data.members.find(m => m.userId === currentUser.id);
-        setMember(currentMember);
-      }
-    } catch (err) {
-      console.error('Error fetching member status:', err);
-    }
-  };
 
-  const fetchPersonalPhotos = async () => {
-    setIsLoading(true);
-    try {
-      const url = currentUser.isAnonymous 
-        ? `/api/events/${event.id}/public-photos`
-        : `/api/guest-photos/${event.id}/${currentUser.id}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.success) {
-        let activeMember = member;
-        if (currentUser.isAnonymous && !activeMember) {
-          const localProfile = localStorage.getItem(`local_profile_${event.id}`);
-          if (localProfile) activeMember = JSON.parse(localProfile);
-        }
-
-        if (currentUser.isAnonymous && activeMember && activeMember.descriptor) {
-          // Client-side filtering for anonymous guests
-          const threshold = 0.45;
-          const matchingPhotos = [];
-          
-          for (const photo of data.photos) {
-            let matched = false;
-            let matchBox = null;
-            const photoFaces = photo.faces || [];
-            
-            for (const face of photoFaces) {
-              const distance = calculateDistance(activeMember.descriptor, face.descriptor);
-              if (distance < threshold) {
-                matched = true;
-                matchBox = face.box;
-                break;
-              }
-            }
-            
-            if (matched) {
-              matchingPhotos.push({
-                id: photo.id,
-                path: photo.path,
-                filename: photo.filename,
-                uploadedBy: photo.uploadedBy,
-                uploaderName: photo.uploaderName,
-                uploadedAt: photo.uploadedAt,
-                matchBox
-              });
-            }
-          }
-          setPersonalPhotos(matchingPhotos);
-        } else {
-          setPersonalPhotos(data.photos);
-        }
-      }
-    } catch (err) {
-      console.error('Error fetching photos:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handlePromote = async (e) => {
     e.preventDefault();
@@ -904,9 +918,17 @@ export default function GuestPortal({ currentUser, event }) {
             <div className="glass-card">
               <div className="gallery-header">
                 <div>
-                  <h2>{(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Photos de l'événement" : "Photos de vous"} ({personalPhotos.length})</h2>
+                  <h2>
+                    {(!member?.selfiePath || member.selfiePath.includes('default.jpg'))
+                      ? "Photos de l'événement"
+                      : (viewMode === 'filtered' ? "Photos de vous" : "Toutes les photos de l'événement")
+                    } ({personalPhotos.length})
+                  </h2>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                    {(!member?.selfiePath || member.selfiePath.includes('default.jpg')) ? "Galerie globale de l'album" : "Reconnaissance faciale instantanée"}
+                    {(!member?.selfiePath || member.selfiePath.includes('default.jpg'))
+                      ? "Galerie globale de l'album"
+                      : (viewMode === 'filtered' ? "Reconnaissance faciale instantanée" : "Galerie globale de l'album")
+                    }
                   </span>
                 </div>
                 {personalPhotos.length > 0 && (
@@ -918,6 +940,62 @@ export default function GuestPortal({ currentUser, event }) {
                   </button>
                 )}
               </div>
+
+              {/* Segmented control toggle for users with selfie */}
+              {member && member.selfiePath && !member.selfiePath.includes('default.jpg') && (
+                <div style={{ 
+                  display: 'inline-flex', 
+                  background: 'rgba(255, 255, 255, 0.04)', 
+                  border: '1px solid var(--glass-border)',
+                  borderRadius: '99px', 
+                  padding: '0.2rem', 
+                  marginBottom: '1.25rem', 
+                  gap: '0.2rem' 
+                }}>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '0.45rem 1.25rem',
+                      borderRadius: '99px',
+                      border: 'none',
+                      background: viewMode === 'filtered' ? 'var(--color-primary)' : 'transparent',
+                      color: viewMode === 'filtered' ? 'white' : 'var(--text-secondary)',
+                      fontWeight: 600,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem'
+                    }}
+                    onClick={() => { setViewMode('filtered'); exitSelectionMode(); }}
+                  >
+                    <Sparkles size={14} />
+                    <span>Mes Photos</span>
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '0.45rem 1.25rem',
+                      borderRadius: '99px',
+                      border: 'none',
+                      background: viewMode === 'all' ? 'var(--color-primary)' : 'transparent',
+                      color: viewMode === 'all' ? 'white' : 'var(--text-secondary)',
+                      fontWeight: 600,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem'
+                    }}
+                    onClick={() => { setViewMode('all'); exitSelectionMode(); }}
+                  >
+                    <ImageIcon size={14} />
+                    <span>Toutes les Photos</span>
+                  </button>
+                </div>
+              )}
 
               {/* Info Banner suggesting face scan if not set */}
               {(!member?.selfiePath || member.selfiePath.includes('default.jpg')) && !currentUser.isAnonymous && (

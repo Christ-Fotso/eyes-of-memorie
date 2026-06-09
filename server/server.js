@@ -35,6 +35,9 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 
 // Initialize Database
 await initDB();
+setTimeout(() => {
+  refreshCachedQuotas().catch(console.error);
+}, 500);
 
 // Helper to calculate Euclidean Distance between two face descriptors
 function calculateDistance(desc1, desc2) {
@@ -164,6 +167,19 @@ app.post('/api/auth/register', async (req, res) => {
       userId, trimmedUsername, email || '', hashedPassword
     );
 
+    // Create Admin notification for new user registration
+    try {
+      const notifId = 'notif_' + Date.now();
+      const msg = `Nouvelle inscription : utilisateur "${trimmedUsername}" (${email || "sans email"}) a rejoint la plateforme.`;
+      await db.run(
+        `INSERT INTO admin_notifications (id, type, userId, eventId, plan, amount, message, createdAt)
+         VALUES (?, 'new_user', ?, NULL, NULL, NULL, ?, ?)`,
+        notifId, userId, msg, new Date().toISOString()
+      );
+    } catch (notifErr) {
+      console.error('Error creating user register admin notification:', notifErr);
+    }
+
     res.json({
       success: true,
       user: { id: userId, username: trimmedUsername, email: email || '' }
@@ -187,9 +203,10 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     const db = getDB();
     
-    // Select user case-insensitively and trimmed
+    // Select user case-insensitively by username OR email
     const user = await db.get(
-      'SELECT * FROM users WHERE TRIM(LOWER(username)) = ?',
+      'SELECT * FROM users WHERE TRIM(LOWER(username)) = ? OR TRIM(LOWER(email)) = ?',
+      trimmedUsername.toLowerCase(),
       trimmedUsername.toLowerCase()
     );
 
@@ -197,7 +214,7 @@ app.post('/api/auth/login', async (req, res) => {
       console.log(`[Login Success] Matched user: "${user.username}"`);
       return res.json({
         success: true,
-        user: { id: user.id, username: user.username, email: user.email }
+        user: { id: user.id, username: user.username, email: user.email, role: user.role }
       });
     }
 
@@ -798,6 +815,19 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
       photoId, eventId, filename, filePath, uploadedBy, nameUploader, uploadedAt, facesStr, fileSizeBytes
     );
 
+    // Admin notification on photo upload
+    try {
+      const notifId = 'notif_' + Date.now() + '_' + Math.round(Math.random() * 1000);
+      const msg = `Nouveau chargement : photo "${filename}" (${(fileSizeBytes / 1048576).toFixed(2)} MB) téléversée par "${nameUploader}" dans l'événement "${eventId}"`;
+      await db.run(
+        `INSERT INTO admin_notifications (id, type, userId, eventId, plan, amount, message, createdAt)
+         VALUES (?, 'photo_upload', ?, ?, NULL, NULL, ?, ?)`,
+        notifId, uploadedBy, eventId, msg, uploadedAt
+      );
+    } catch (notifErr) {
+      console.error('Error creating photo upload admin notification:', notifErr);
+    }
+
     // ── Increment storage used ──────────────────────────────────
     await db.run(
       'UPDATE events SET storageUsedBytes = storageUsedBytes + ? WHERE id = ?',
@@ -1211,7 +1241,7 @@ app.delete('/api/events/:eventId', async (req, res) => {
  */
 const ADMIN_KEY = process.env.ADMIN_KEY || 'admin_secret_key_change_me';
 
-const PLAN_QUOTAS = {
+let PLAN_QUOTAS = {
   free:     10737418240,   // 10 GB
   starter:  64424509440,   // 60 GB
   pro:      107374182400,  // 100 GB
@@ -1219,6 +1249,43 @@ const PLAN_QUOTAS = {
   event_m:  64424509440,   // 60 GB
   event_l:  106300440576,  // 99 GB
 };
+
+async function refreshCachedQuotas() {
+  try {
+    const db = getDB();
+    const dbPlans = await db.all('SELECT id, quota_gb FROM plans');
+    if (dbPlans && dbPlans.length > 0) {
+      for (const p of dbPlans) {
+        PLAN_QUOTAS[p.id] = p.quota_gb * 1024 * 1024 * 1024;
+      }
+      console.log('[QUOTAS CACHE REFRESHED]', PLAN_QUOTAS);
+    }
+  } catch (err) {
+    console.error('Error refreshing cached quotas:', err);
+  }
+}
+
+async function checkSystemAdmin(req, res, next) {
+  const adminKey = req.headers['x-admin-key'];
+  if (adminKey === ADMIN_KEY) {
+    return next();
+  }
+
+  const userId = req.headers['x-user-id'];
+  if (userId) {
+    try {
+      const db = getDB();
+      const user = await db.get('SELECT role FROM users WHERE id = ?', userId);
+      if (user && user.role === 'admin') {
+        return next();
+      }
+    } catch (err) {
+      console.error('checkSystemAdmin error:', err);
+    }
+  }
+
+  res.status(403).json({ error: 'Accès interdit : privilèges administrateur requis' });
+}
 
 // GET /api/user/quota — quota de stockage de l'utilisateur et de ses événements
 app.get('/api/user/quota', async (req, res) => {
@@ -1424,9 +1491,7 @@ app.post('/api/user/delete-account', async (req, res) => {
 });
 
 // POST /api/admin/activate-plan — activer un plan pour un utilisateur (manuel)
-app.post('/api/admin/activate-plan', async (req, res) => {
-  const adminKey = req.headers['x-admin-key'];
-  if (adminKey !== ADMIN_KEY) return res.status(403).json({ error: 'Clé admin invalide' });
+app.post('/api/admin/activate-plan', checkSystemAdmin, async (req, res) => {
 
   const { userId, eventId, plan, expiresAt, amount, notes } = req.body;
   if (!plan) return res.status(400).json({ error: 'plan requis' });
@@ -1481,10 +1546,97 @@ app.post('/api/admin/activate-plan', async (req, res) => {
   }
 });
 
+// GET /api/plans — obtenir les plans et tarifs
+app.get('/api/plans', async (req, res) => {
+  try {
+    const db = getDB();
+    const plans = await db.all('SELECT * FROM plans');
+    const parsedPlans = plans.map(p => ({
+      ...p,
+      features: p.features ? JSON.parse(p.features) : []
+    }));
+    res.json({ success: true, plans: parsedPlans });
+  } catch (err) {
+    console.error('Error fetching plans:', err);
+    res.status(500).json({ error: 'Erreur lors de la récupération des plans' });
+  }
+});
+
+// POST /api/admin/plans/update — modifier les plans et tarifs
+app.post('/api/admin/plans/update', checkSystemAdmin, async (req, res) => {
+  const { plans } = req.body;
+  if (!Array.isArray(plans)) return res.status(400).json({ error: 'Format invalide, plans requis sous forme de tableau' });
+
+  try {
+    const db = getDB();
+    for (const p of plans) {
+      await db.run(
+        `UPDATE plans 
+         SET name = ?, price_monthly = ?, price_yearly = ?, quota_gb = ?, period = ?, features = ?
+         WHERE id = ?`,
+        p.name, p.price_monthly, p.price_yearly, p.quota_gb, p.period, JSON.stringify(p.features), p.id
+      );
+    }
+    await refreshCachedQuotas();
+    res.json({ success: true, message: 'Plans mis à jour avec succès et cache rechargé.' });
+  } catch (err) {
+    console.error('Update plans error:', err);
+    res.status(500).json({ error: 'Erreur lors de la mise à jour des plans' });
+  }
+});
+
+// GET /api/admin/users — liste de tous les utilisateurs pour l'administrateur
+app.get('/api/admin/users', checkSystemAdmin, async (req, res) => {
+  try {
+    const db = getDB();
+    const users = await db.all('SELECT id, username, email, role, plan, planExpiresAt, storageUsedBytes FROM users ORDER BY username ASC');
+    res.json({ success: true, users });
+  } catch (err) {
+    console.error('Error listing admin users:', err);
+    res.status(500).json({ error: 'Erreur serveur lors de la récupération des utilisateurs' });
+  }
+});
+
+// POST /api/admin/users/:userId/change-plan — changer le plan d'un utilisateur
+app.post('/api/admin/users/:userId/change-plan', checkSystemAdmin, async (req, res) => {
+  const { userId } = req.params;
+  const { plan } = req.body; // 'free' | 'starter' | 'pro'
+  if (!['free', 'starter', 'pro'].includes(plan)) {
+    return res.status(400).json({ error: 'Plan invalide' });
+  }
+
+  try {
+    const db = getDB();
+    const expiresAt = plan === 'free' ? null : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+    await db.run('UPDATE users SET plan = ?, planExpiresAt = ? WHERE id = ?', plan, expiresAt, userId);
+
+    // Add subscription record
+    const quotaBytes = PLAN_QUOTAS[plan] || PLAN_QUOTAS.free;
+    const subId = 'sub_' + Date.now();
+    await db.run(
+      `INSERT INTO subscriptions (id, userId, type, plan, status, quotaBytes, createdAt, expiresAt, amount, notes)
+       VALUES (?, ?, 'admin_upgrade', ?, 'active', ?, ?, ?, 0.0, 'Plan modifié manuellement par ladmin')`,
+      subId, userId, plan, quotaBytes, new Date().toISOString(), expiresAt
+    );
+
+    // Notify admin
+    const notifId = 'notif_' + Date.now();
+    const msg = `Plan de l'utilisateur "${userId}" changé manuellement vers le plan "${plan}" par l'administrateur.`;
+    await db.run(
+      `INSERT INTO admin_notifications (id, type, userId, plan, message, createdAt)
+       VALUES (?, 'admin_action', ?, ?, ?, ?)`,
+      notifId, userId, plan, msg, new Date().toISOString()
+    );
+
+    res.json({ success: true, message: `Utilisateur mis à jour vers le plan ${plan}` });
+  } catch (err) {
+    console.error('Error updating user plan manually:', err);
+    res.status(500).json({ error: 'Erreur serveur lors de la mise à jour du plan de l\'utilisateur.' });
+  }
+});
+
 // GET /api/admin/notifications — notifications admin non lues
-app.get('/api/admin/notifications', async (req, res) => {
-  const adminKey = req.headers['x-admin-key'];
-  if (adminKey !== ADMIN_KEY) return res.status(403).json({ error: 'Clé admin invalide' });
+app.get('/api/admin/notifications', checkSystemAdmin, async (req, res) => {
 
   try {
     const db = getDB();
@@ -1499,9 +1651,7 @@ app.get('/api/admin/notifications', async (req, res) => {
 });
 
 // POST /api/admin/notifications/read — marquer comme lues
-app.post('/api/admin/notifications/read', async (req, res) => {
-  const adminKey = req.headers['x-admin-key'];
-  if (adminKey !== ADMIN_KEY) return res.status(403).json({ error: 'Clé admin invalide' });
+app.post('/api/admin/notifications/read', checkSystemAdmin, async (req, res) => {
 
   const { ids } = req.body; // array of ids, or 'all'
   try {

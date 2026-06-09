@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Search, Settings, Users, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard } from 'lucide-react';
+import { Camera, Search, Settings, Users, User, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard } from 'lucide-react';
 import { useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
@@ -16,6 +16,7 @@ import TermsOfService from './components/TermsOfService';
 import NotFound from './components/NotFound';
 import PremiumPlans from './components/PremiumPlans';
 import SubscriptionManager from './components/SubscriptionManager';
+import AdminDashboard from './components/AdminDashboard';
 
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
@@ -217,36 +218,6 @@ export default function App() {
     }
   }, [isSignedIn, user, isUserLoaded, currentUser]);
 
-  // Déconnexion locale si l'utilisateur s'est déconnecté de Clerk
-  useEffect(() => {
-    if (isUserLoaded && !isSignedIn && currentUser?.isClerk) {
-      handleLogout();
-    }
-  }, [isUserLoaded, isSignedIn, currentUser]);
-
-  // Initialize face-api models
-  useEffect(() => {
-    async function init() {
-      try {
-        await loadModels();
-        setModelsLoaded(true);
-      } catch (err) {
-        console.error('Failed to load face-api models:', err);
-        setLoadingError(`Impossible de charger les modèles IA de reconnaissance faciale. Détail : ${err.message || err}. Veuillez vérifier que les poids sont présents dans /public/models/ et que la console ne contient pas d'erreurs réseau.`);
-      }
-    }
-    init();
-  }, []);
-
-  // Fetch user membership status when activeEvent changes
-  useEffect(() => {
-    if (activeEvent && currentUser && !currentUser.isAnonymous) {
-      fetchEventUserStatus();
-    } else {
-      setEventUserStatus(null);
-    }
-  }, [activeEvent, currentUser]);
-
   const fetchEventUserStatus = async () => {
     try {
       const res = await fetch(`/api/events/${activeEvent.id}/members`);
@@ -286,6 +257,38 @@ export default function App() {
     setActiveTab('gallery');
     setShowAuth(false);
   };
+
+  // Déconnexion locale si l'utilisateur s'est déconnecté de Clerk
+  useEffect(() => {
+    if (isUserLoaded && !isSignedIn && currentUser?.isClerk) {
+      handleLogout();
+    }
+  }, [isUserLoaded, isSignedIn, currentUser]);
+
+  // Initialize face-api models
+  useEffect(() => {
+    async function init() {
+      try {
+        await loadModels();
+        setModelsLoaded(true);
+      } catch (err) {
+        console.error('Failed to load face-api models:', err);
+        setLoadingError(`Impossible de charger les modèles IA de reconnaissance faciale. Détail : ${err.message || err}. Veuillez vérifier que les poids sont présents dans /public/models/ et que la console ne contient pas d'erreurs réseau.`);
+      }
+    }
+    init();
+  }, []);
+
+  // Fetch user membership status when activeEvent changes
+  useEffect(() => {
+    if (activeEvent && currentUser && !currentUser.isAnonymous) {
+      fetchEventUserStatus();
+    } else {
+      setEventUserStatus(null);
+    }
+  }, [activeEvent, currentUser]);
+
+
 
   const getEventIcon = (type) => {
     switch (type) {
@@ -401,6 +404,11 @@ export default function App() {
                   </button>
                   {showMenu && (
                     <div className="dropdown-menu">
+                      {currentUser && (currentUser.role === 'admin' || currentUser.email === 'fotsoarole@yahoo.com') && (
+                        <button className="dropdown-item" onClick={() => window.location.href = '/admin'}>
+                          <Shield size={16} className="text-secondary" /> Administration
+                        </button>
+                      )}
                       {!currentUser.isAnonymous && (
                         <button className="dropdown-item" onClick={() => window.location.href = '/subscription'}>
                           <CreditCard size={16} /> Gérer mon compte
@@ -475,6 +483,8 @@ export default function App() {
           <TermsOfService onBack={() => window.location.href = '/'} />
         ) : (window.location.pathname === '/subscription' && currentUser && !currentUser.isAnonymous) ? (
           <SubscriptionManager currentUser={currentUser} onBack={() => window.location.href = '/'} onLogout={handleLogout} />
+        ) : (window.location.pathname === '/admin' && currentUser && (currentUser.role === 'admin' || currentUser.email === 'fotsoarole@yahoo.com')) ? (
+          <AdminDashboard currentUser={currentUser} onBack={() => window.location.href = '/'} />
         ) : (window.location.pathname === '/premium' && currentUser && !currentUser.isAnonymous) ? (
           <PremiumPlans 
             currentUser={currentUser} 
