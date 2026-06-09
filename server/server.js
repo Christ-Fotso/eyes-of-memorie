@@ -129,8 +129,17 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
   try {
     const db = getDB();
 
-    // Check if user already exists
-    const user = await db.get('SELECT * FROM users WHERE id = ?', id);
+    // Check if user already exists by ID
+    let user = await db.get('SELECT * FROM users WHERE id = ?', id);
+
+    // Si on ne trouve pas par ID, on cherche par email pour fusionner les comptes (ex: le compte Admin créé localement)
+    if (!user && email) {
+      user = await db.get('SELECT * FROM users WHERE email = ?', email);
+      if (user) {
+        // Mettre à jour l'ID local pour correspondre à l'ID Clerk
+        await db.run('UPDATE users SET id = ? WHERE email = ?', id, email);
+      }
+    }
 
     if (user) {
       // User exists, let's update their details if needed
@@ -142,7 +151,7 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
         id
       );
       
-      const updatedUser = await db.get('SELECT id, username, email, name FROM users WHERE id = ?', id);
+      const updatedUser = await db.get('SELECT id, username, email, name, role FROM users WHERE id = ?', id);
       return res.json({
         success: true,
         user: {
@@ -150,6 +159,7 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
           username: updatedUser.username,
           email: updatedUser.email,
           name: updatedUser.name,
+          role: updatedUser.role, // Important: Renvoyer le rôle pour l'Admin
           isClerk: true
         }
       });
