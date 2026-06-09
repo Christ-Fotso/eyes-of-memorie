@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useSignUp } from '@clerk/clerk-react';
-import { ArrowRight, Mail, Lock, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { ArrowRight, Mail, Lock, ShieldCheck, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 export default function SignUpPage() {
   const { isLoaded, signUp, setActive } = useSignUp();
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
   const [fakeVerification, setFakeVerification] = useState(false);
   const [code, setCode] = useState('');
@@ -205,14 +206,14 @@ export default function SignUpPage() {
                   <div style={{ position: 'relative' }}>
                     <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                     <input 
-                      type="password" 
+                      type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
                       required
                       style={{
                         width: '100%',
-                        padding: '0.875rem 1rem 0.875rem 2.75rem',
+                        padding: '0.875rem 3rem 0.875rem 2.75rem',
                         background: 'rgba(0, 0, 0, 0.2)',
                         border: '1px solid rgba(255, 255, 255, 0.1)',
                         borderRadius: '12px',
@@ -222,6 +223,26 @@ export default function SignUpPage() {
                         transition: 'all 0.2s'
                       }}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      style={{
+                        position: 'absolute',
+                        right: '1rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        padding: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </div>
                 </div>
 

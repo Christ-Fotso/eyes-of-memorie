@@ -129,14 +129,19 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
   try {
     const db = getDB();
 
+    console.log(`[AUTH SYNC] Received ID: ${id}, Email: ${email}`);
+
     // Check if user already exists by ID
     let user = await db.get('SELECT * FROM users WHERE id = ?', id);
+    console.log(`[AUTH SYNC] Found by ID?`, !!user);
 
     // Si on ne trouve pas par ID, on cherche par email pour fusionner les comptes (ex: le compte Admin créé localement)
     if (!user && email) {
       user = await db.get('SELECT * FROM users WHERE email = ?', email);
+      console.log(`[AUTH SYNC] Found by Email?`, !!user);
       if (user) {
         // Mettre à jour l'ID local pour correspondre à l'ID Clerk
+        console.log(`[AUTH SYNC] Merging account ID from ${user.id} to ${id} for email ${email}`);
         await db.run('UPDATE users SET id = ? WHERE email = ?', id, email);
       }
     }
