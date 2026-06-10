@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Upload, Image as ImageIcon, Sparkles, Key, CheckCircle, Camera, Edit2, AlertTriangle } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 import { useUploadQueue } from '../hooks/useUploadQueue';
+import { useDialog } from '../contexts/DialogContext';
 
 function calculateDistance(desc1, desc2) {
   if (!desc1 || !desc2 || desc1.length !== desc2.length) return 999;
@@ -26,6 +27,8 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
   const [descriptor, setDescriptor] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [configError, setConfigError] = useState('');
+
+  const { showAlert } = useDialog();
   const [webcamStatus, setWebcamStatus] = useState('unknown'); // 'unknown', 'allowed', 'denied', 'unsupported'
 
   // Form fields
@@ -764,10 +767,14 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
                 {/* Copier le lien d'invitation */}
                 <button 
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const inviteUrl = `${window.location.origin}?invite=${event.code}`;
                     navigator.clipboard.writeText(inviteUrl);
-                    alert("Lien d'invitation copié dans le presse-papiers !");
+                    await showAlert({
+                      title: 'Lien copié',
+                      message: "Lien d'invitation copié dans le presse-papiers !",
+                      variant: 'success'
+                    });
                   }}
                   className="btn btn-secondary w-full animate-fade-in"
                   style={{ 

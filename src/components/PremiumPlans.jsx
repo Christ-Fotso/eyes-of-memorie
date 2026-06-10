@@ -12,6 +12,8 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
   const [error, setError] = useState('');
 
   const [plans, setPlans] = useState([]);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
+  const [plansError, setPlansError] = useState('');
 
   useEffect(() => {
     async function loadPlans() {
@@ -20,125 +22,36 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
         const data = await res.json();
         if (data.success && data.plans && data.plans.length > 0) {
           setPlans(data.plans);
+        } else {
+          setPlansError('Aucun forfait disponible.');
         }
       } catch (err) {
         console.error('Failed to load plans from DB:', err);
+        setPlansError('Erreur de connexion. Impossible de charger les forfaits.');
+      } finally {
+        setIsLoadingPlans(false);
       }
     }
     loadPlans();
   }, []);
 
-  const subscriptionPlans = plans.length > 0
-    ? plans.filter(p => p.type === 'subscription').map(p => ({
-        ...p,
-        price: p.id === 'free' ? '0€' : (billingCycle === 'yearly' ? `${p.price_yearly}€` : `${p.price_monthly}€`),
-        period: p.id === 'free' ? '' : (billingCycle === 'yearly' ? '/ an' : '/ mois'),
-        color: p.id === 'free' ? 'var(--text-muted)' : p.id === 'starter' ? '#c9a227' : '#7c3aed',
-        badge: p.id === 'free' ? 'Plan Actuel' : p.id === 'starter' ? 'Populaire' : 'Professionnel',
-        quota: `${p.quota_gb} GB`
-      }))
-    : [
-        {
-          id: 'free',
-          name: 'Gratuit',
-          price: '0€',
-          period: '',
-          color: 'var(--text-muted)',
-          badge: 'Plan Actuel',
-          quota: '10 GB',
-          features: [
-            "Queue d'upload (2 slots simultanés)",
-            "Redimensionnement auto des photos (1920px max)",
-            "Scan IA de visages local",
-            "Sélection multiple & Téléchargement direct"
-          ]
-        },
-        {
-          id: 'starter',
-          name: 'Starter',
-          price: billingCycle === 'yearly' ? '21.99€' : '3.49€',
-          period: billingCycle === 'yearly' ? '/ an' : '/ mois',
-          color: '#c9a227',
-          badge: 'Populaire',
-          quota: '60 GB',
-          features: [
-            "Espace total de stockage augmenté à 60 GB",
-            "Queue d'upload accélérée (3 slots simultanés)",
-            "Qualité originale (aucun redimensionnement)",
-            "Support standard sous 48h"
-          ]
-        },
-        {
-          id: 'pro',
-          name: 'Pro',
-          price: billingCycle === 'yearly' ? '35.99€' : '4.99€',
-          period: billingCycle === 'yearly' ? '/ an' : '/ mois',
-          color: '#7c3aed',
-          badge: 'Professionnel',
-          quota: '100 GB',
-          features: [
-            "Espace total de stockage augmenté à 100 GB",
-            "Queue d'upload accélérée (3 slots simultanés)",
-            "Qualité originale (aucun redimensionnement)",
-            "Support prioritaire premium sous 12h"
-          ]
-        }
-      ];
+  const subscriptionPlans = plans.filter(p => p.type === 'subscription').map(p => ({
+    ...p,
+    price: p.id === 'free' ? '0€' : (billingCycle === 'yearly' ? `${p.price_yearly}€` : `${p.price_monthly}€`),
+    period: p.id === 'free' ? '' : (billingCycle === 'yearly' ? '/ an' : '/ mois'),
+    color: p.id === 'free' ? 'var(--text-muted)' : p.id === 'starter' ? '#c9a227' : '#7c3aed',
+    badge: p.id === 'free' ? 'Plan Actuel' : p.id === 'starter' ? 'Populaire' : 'Professionnel',
+    quota: `${p.quota_gb} GB`
+  }));
 
-  const eventPlans = plans.length > 0
-    ? plans.filter(p => p.type === 'event').map(p => ({
-        ...p,
-        price: `${p.price_yearly}€`,
-        period: `/ ${p.period}`,
-        color: p.id === 'event_s' ? '#06b6d4' : p.id === 'event_m' ? '#3b82f6' : '#ec4899',
-        badge: p.id === 'event_m' ? 'Recommandé' : null,
-        quota: `${p.quota_gb} GB`
-      }))
-    : [
-        {
-          id: 'event_s',
-          name: 'Event S',
-          price: '9.99€',
-          period: '/ 3 mois',
-          color: '#06b6d4',
-          quota: '30 GB',
-          features: [
-            "Stockage dédié de 30 GB pour cet événement",
-            "Valable pendant 3 mois",
-            "Qualité originale (aucun redimensionnement)",
-            "Scan IA ultra-rapide"
-          ]
-        },
-        {
-          id: 'event_m',
-          name: 'Event M',
-          price: '17.99€',
-          period: '/ 4 mois',
-          color: '#3b82f6',
-          badge: 'Recommandé',
-          quota: '60 GB',
-          features: [
-            "Stockage dédié de 60 GB pour cet événement",
-            "Valable pendant 4 mois",
-            "Idéal pour les mariages et soirées privées",
-            "Scan IA ultra-rapide"
-          ]
-        },
-        {
-          id: 'event_l',
-          name: 'Event L',
-          price: '25.99€',
-          period: '/ 6 mois',
-          color: '#ec4899',
-          quota: '99 GB',
-          features: [
-            "Stockage dédié de 99 GB pour cet événement",
-            "Valable pendant 6 mois",
-            "Idéal pour les festivals et grands événements publics",
-            "Scan IA ultra-rapide"
-          ]
-        }
-      ];
+  const eventPlans = plans.filter(p => p.type === 'event').map(p => ({
+    ...p,
+    price: `${p.price_yearly}€`,
+    period: `/ ${p.period}`,
+    color: p.id === 'event_s' ? '#06b6d4' : p.id === 'event_m' ? '#3b82f6' : '#ec4899',
+    badge: p.id === 'event_m' ? 'Recommandé' : null,
+    quota: `${p.quota_gb} GB`
+  }));
 
   const handleSelectPlan = (plan) => {
     if (plan.id === 'free') return; // Cannot purchase free plan
@@ -205,7 +118,21 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
 
       {checkoutStep === 'plans' && (
         <>
-          {/* Tabs */}
+          {isLoadingPlans ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem 1rem', color: 'var(--text-muted)' }}>
+              <Loader2 size={32} className="spin" style={{ marginBottom: '1rem', color: 'var(--color-primary)' }} />
+              <p>Chargement des forfaits...</p>
+            </div>
+          ) : plansError ? (
+            <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--color-danger)' }}>
+              <p>{plansError}</p>
+              <button className="btn btn-secondary mt-4" onClick={() => window.location.reload()}>
+                Réessayer
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Tabs */}
           <div style={{ display: 'flex', background: 'rgba(0, 0, 0, 0.03)', borderRadius: '99px', padding: '0.25rem', marginBottom: '1.5rem', gap: '0.25rem' }}>
             <button
               style={{
@@ -365,6 +292,8 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
             <p style={{ fontSize: '0.8rem', color: '#ef4444', textAlign: 'center', marginTop: '0.5rem' }}>
               Veuillez rejoindre ou sélectionner un événement pour acheter un stockage événementiel individuel.
             </p>
+          )}
+            </>
           )}
         </>
       )}

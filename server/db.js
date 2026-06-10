@@ -91,6 +91,15 @@ export async function initDB() {
       FOREIGN KEY (userId) REFERENCES users (id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS event_cohosts (
+      eventId TEXT NOT NULL,
+      userId TEXT NOT NULL,
+      addedAt TEXT NOT NULL,
+      PRIMARY KEY (eventId, userId),
+      FOREIGN KEY (eventId) REFERENCES events (id) ON DELETE CASCADE,
+      FOREIGN KEY (userId) REFERENCES users (id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS photos (
       id TEXT PRIMARY KEY,
       eventId TEXT NOT NULL,

@@ -1247,6 +1247,53 @@ app.delete('/api/admin/events/:eventId/members/:userId', checkEventCreator, asyn
   }
 });
 
+// 18.5 Co-hôtes (Team / Cohosts)
+app.get('/api/admin/events/:eventId/cohosts', checkEventCreator, async (req, res) => {
+  const { eventId } = req.params;
+  try {
+    const db = getDB();
+    const cohosts = await db.all(
+      'SELECT u.id, u.email, u.name, u.plan, c.addedAt FROM users u JOIN event_cohosts c ON u.id = c.userId WHERE c.eventId = ?', 
+      eventId
+    );
+    res.json({ success: true, cohosts });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur lors de la récupération des co-hôtes' });
+  }
+});
+
+app.post('/api/admin/events/:eventId/cohosts', checkEventCreator, async (req, res) => {
+  const { eventId } = req.params;
+  const { email } = req.body;
+  if (!email) return res.status(400).json({ error: 'Email requis' });
+  try {
+    const db = getDB();
+    const user = await db.get('SELECT id FROM users WHERE email = ?', email);
+    if (!user) return res.status(404).json({ error: 'Utilisateur non trouvé' });
+    
+    const event = await db.get('SELECT creatorId FROM events WHERE id = ?', eventId);
+    if (event.creatorId === user.id) return res.status(400).json({ error: 'Le créateur ne peut pas être co-hôte' });
+
+    await db.run('INSERT OR IGNORE INTO event_cohosts (eventId, userId, addedAt) VALUES (?, ?, ?)', eventId, user.id, new Date().toISOString());
+    await recalculateEventQuota(db, eventId);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur lors de l\\'ajout du co-hôte' });
+  }
+});
+
+app.delete('/api/admin/events/:eventId/cohosts/:userId', checkEventCreator, async (req, res) => {
+  const { eventId, userId } = req.params;
+  try {
+    const db = getDB();
+    await db.run('DELETE FROM event_cohosts WHERE eventId = ? AND userId = ?', eventId, userId);
+    await recalculateEventQuota(db, eventId);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur lors de la suppression du co-hôte' });
+  }
+});
+
 // 18b. Suppression d'un événement par l'organisateur (créateur)
 app.delete('/api/events/:eventId', async (req, res) => {
   const { eventId } = req.params;
@@ -1318,6 +1365,37 @@ async function refreshCachedQuotas() {
     }
   } catch (err) {
     console.error('Error refreshing cached quotas:', err);
+  }
+}
+
+async function recalculateEventQuota(db, eventId) {
+  try {
+    const event = await db.get('SELECT creatorId FROM events WHERE id = ?', eventId);
+    if (!event) return;
+
+    let totalQuotaBytes = 0;
+
+    // 1. Creator's quota
+    const creator = await db.get('SELECT plan FROM users WHERE id = ?', event.creatorId);
+    totalQuotaBytes += PLAN_QUOTAS[creator?.plan || 'free'] || PLAN_QUOTAS.free;
+
+    // 2. Co-hosts' quotas
+    const cohosts = await db.all('SELECT u.plan FROM users u JOIN event_cohosts c ON u.id = c.userId WHERE c.eventId = ?', eventId);
+    for (let ch of cohosts) {
+      totalQuotaBytes += PLAN_QUOTAS[ch.plan || 'free'] || PLAN_QUOTAS.free;
+    }
+
+    // 3. Coffres-forts (event-specific active subscriptions)
+    const addons = await db.all("SELECT quotaBytes FROM subscriptions WHERE eventId = ? AND status = 'active' AND type = 'event'", eventId);
+    for (let addon of addons) {
+      totalQuotaBytes += addon.quotaBytes;
+    }
+
+    // 4. Update the event
+    await db.run('UPDATE events SET storageQuotaBytes = ? WHERE id = ?', totalQuotaBytes, eventId);
+    console.log(`[QUOTA RECALC] Event ${eventId} updated to ${totalQuotaBytes} bytes`);
+  } catch (err) {
+    console.error('Error recalculating event quota:', err);
   }
 }
 
@@ -1396,13 +1474,23 @@ app.get('/api/user/quota', async (req, res) => {
 
 // POST /api/payments/mock-checkout — Simulation d'un paiement Stripe/CB et activation du plan
 app.post('/api/payments/mock-checkout', async (req, res) => {
-  const { userId, eventId, plan, amount } = req.body;
+  const { userId, eventId, plan } = req.body;
+  const cycle = req.body.billingCycle || 'yearly';
 
   if (!plan) return res.status(400).json({ error: 'plan requis' });
   if (!userId && !eventId) return res.status(400).json({ error: 'userId ou eventId requis' });
 
   try {
     const db = getDB();
+    
+    // FETCH REAL PRICE FROM DB TO PREVENT FRONTEND MANIPULATION
+    const planRow = await db.get('SELECT * FROM plans WHERE id = ?', plan);
+    if (!planRow) return res.status(404).json({ error: 'Plan invalide' });
+    
+    const realAmount = isNaN(parseFloat(planRow.price_yearly)) && isNaN(parseFloat(planRow.price_monthly)) 
+      ? 0 
+      : (cycle === 'yearly' ? parseFloat(planRow.price_yearly) : parseFloat(planRow.price_monthly));
+      
     const quotaBytes = PLAN_QUOTAS[plan] || PLAN_QUOTAS.free;
     const subId   = 'sub_' + Date.now() + '_' + Math.round(Math.random() * 1000);
     const now     = new Date().toISOString();
@@ -1410,13 +1498,12 @@ app.post('/api/payments/mock-checkout', async (req, res) => {
 
     if (isEvent) {
       await db.run(
-        'UPDATE events SET plan = ?, storageQuotaBytes = ? WHERE id = ?',
-        plan, quotaBytes, eventId
+        'UPDATE events SET plan = ? WHERE id = ?',
+        plan, eventId
       );
     } else {
       // monthly or yearly subscription for Starter/Pro
       const expiresAt = new Date();
-      const cycle = req.body.billingCycle || 'yearly';
       if (cycle === 'monthly') {
         expiresAt.setMonth(expiresAt.getMonth() + 1);
       } else {
@@ -1429,13 +1516,23 @@ app.post('/api/payments/mock-checkout', async (req, res) => {
     }
 
     // Insert payment record
-    const subExpiresAt = isEvent ? null : expiresAt.toISOString();
+    const subExpiresAt = isEvent ? null : expiresAt?.toISOString();
     await db.run(
       `INSERT INTO subscriptions (id, userId, type, plan, eventId, status, quotaBytes, createdAt, expiresAt, amount, notes)
        VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
-      subId, userId || null, isEvent ? 'event' : (req.body.billingCycle || 'yearly'), plan, eventId || null,
-      quotaBytes, now, subExpiresAt, amount || null, 'Simulation de paiement Stripe Mock réussie'
+      subId, userId || null, isEvent ? 'event' : cycle, plan, eventId || null,
+      quotaBytes, now, subExpiresAt, realAmount, 'Simulation de paiement Stripe Mock réussie (Prix sécurisé)'
     );
+
+    // Call dynamic quota recalculation
+    if (isEvent) {
+      await recalculateEventQuota(db, eventId);
+    } else if (userId) {
+      const userEvents = await db.all('SELECT id FROM events WHERE creatorId = ?', userId);
+      for (let ue of userEvents) {
+        await recalculateEventQuota(db, ue.id);
+      }
+    }
 
     // Create Admin notification
     const notifId = 'notif_' + Date.now() + '_' + Math.round(Math.random() * 1000);
@@ -1570,8 +1667,8 @@ app.post('/api/admin/activate-plan', checkSystemAdmin, async (req, res) => {
 
     if (isEvent) {
       await db.run(
-        'UPDATE events SET plan = ?, storageQuotaBytes = ? WHERE id = ?',
-        plan, quotaBytes, eventId
+        'UPDATE events SET plan = ? WHERE id = ?',
+        plan, eventId
       );
     } else {
       await db.run(
@@ -1586,6 +1683,15 @@ app.post('/api/admin/activate-plan', checkSystemAdmin, async (req, res) => {
       subId, userId || null, isEvent ? 'event' : 'monthly', plan, eventId || null,
       quotaBytes, now, expiresAt || null, amount || null, notes || null
     );
+
+    if (isEvent) {
+      await recalculateEventQuota(db, eventId);
+    } else if (userId) {
+      const userEvents = await db.all('SELECT id FROM events WHERE creatorId = ?', userId);
+      for (let ue of userEvents) {
+        await recalculateEventQuota(db, ue.id);
+      }
+    }
 
     // Admin notification
     const notifId = 'notif_' + Date.now();

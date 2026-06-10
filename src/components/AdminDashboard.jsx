@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Bell, Users, Settings, Check, CreditCard, Shield, RefreshCw, HardDrive } from 'lucide-react';
+import { useDialog } from '../contexts/DialogContext';
 
 export default function AdminDashboard({ currentUser, onBack }) {
   const [activeTab, setActiveTab] = useState('notifications'); // 'notifications' | 'tarifs' | 'users'
@@ -10,6 +11,7 @@ export default function AdminDashboard({ currentUser, onBack }) {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const { showConfirm } = useDialog();
 
   // Editing state for plans
   const [editingPlans, setEditingPlans] = useState([]);
@@ -128,7 +130,12 @@ export default function AdminDashboard({ currentUser, onBack }) {
   };
 
   const handleChangeUserPlan = async (userId, newPlan) => {
-    if (!window.confirm(`Confirmez-vous le passage de cet utilisateur au plan "${newPlan}" ?`)) return;
+    const confirmed = await showConfirm({
+      title: 'Changer le plan',
+      message: `Confirmez-vous le passage de cet utilisateur au plan "${newPlan}" ?`,
+      confirmText: 'Oui, confirmer'
+    });
+    if (!confirmed) return;
     setIsLoading(true);
     setError('');
     setMessage('');

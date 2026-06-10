@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle } from 'lucide-react';
+import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle, Users, Plus, X } from 'lucide-react';
 import { resizeImageToMax } from '../utils/faceApi';
 import { useUploadQueue } from '../hooks/useUploadQueue';
+import { useDialog } from '../contexts/DialogContext';
 
 export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [stats, setStats] = useState({ totalGuests: 0, totalPhotos: 0, totalContributors: 0 });
@@ -9,6 +10,13 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   const [guests, setGuests] = useState([]);
   const [fileErrors, setFileErrors] = useState([]);
   const [eventQuota, setEventQuota] = useState(null); // { storageUsedBytes, storageQuotaBytes, percentUsed, plan }
+
+  const [cohosts, setCohosts] = useState([]);
+  const [newCohostEmail, setNewCohostEmail] = useState('');
+  const [isAddingCohost, setIsAddingCohost] = useState(false);
+  const [cohostError, setCohostError] = useState('');
+  
+  const { showAlert, showConfirm } = useDialog();
 
   // Upload Queue via hook
   const {
@@ -145,7 +153,68 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
     fetchPhotos();
     fetchGuests();
     fetchEventQuota();
+    fetchCohosts();
   }, [event]);
+
+  const fetchCohosts = async () => {
+    try {
+      const res = await fetch(`/api/admin/events/${event.id}/cohosts`, {
+        headers: { 'X-User-Id': currentUser?.id }
+      });
+      const data = await res.json();
+      if (data.success) setCohosts(data.cohosts);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleAddCohost = async (e) => {
+    e.preventDefault();
+    if (!newCohostEmail.trim()) return;
+    setIsAddingCohost(true);
+    setCohostError('');
+    try {
+      const res = await fetch(`/api/admin/events/${event.id}/cohosts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-User-Id': currentUser?.id },
+        body: JSON.stringify({ email: newCohostEmail })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setNewCohostEmail('');
+        fetchCohosts();
+        fetchEventQuota(); // refresh quota since adding cohost might stack quota
+      } else {
+        setCohostError(data.error || "Erreur lors de l'ajout du co-hôte.");
+      }
+    } catch (err) {
+      setCohostError('Erreur de communication avec le serveur.');
+    } finally {
+      setIsAddingCohost(false);
+    }
+  };
+
+  const handleDeleteCohost = async (userId) => {
+    const confirmed = await showConfirm({
+      title: 'Retirer le co-hôte',
+      message: 'Voulez-vous vraiment retirer ce co-hôte ? Son stockage ne sera plus mutualisé.',
+      confirmText: 'Oui, retirer',
+      variant: 'warning'
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch(`/api/admin/events/${event.id}/cohosts/${userId}`, {
+        method: 'DELETE',
+        headers: { 'X-User-Id': currentUser?.id }
+      });
+      if (res.ok) {
+        fetchCohosts();
+        fetchEventQuota();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   // Keyboard navigation for lightbox
   useEffect(() => {
@@ -170,7 +239,13 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
 
   const handleDeletePhoto = async (id, e) => {
     e.stopPropagation();
-    if (!window.confirm('Voulez-vous vraiment supprimer cette photo ?')) return;
+    const confirmed = await showConfirm({
+      title: 'Supprimer la photo',
+      message: 'Voulez-vous vraiment supprimer cette photo ? Cette action est irréversible.',
+      confirmText: 'Oui, supprimer',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch(`/api/admin/photos/${id}`, { 
@@ -188,15 +263,13 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
   };
 
   const handleDeleteEvent = async () => {
-    const confirmation = window.prompt(
-      `Pour confirmer la suppression, veuillez saisir le nom de l'événement : "${event.name}"`
-    );
-    if (confirmation !== event.name) {
-      if (confirmation !== null) {
-        alert("Le nom saisi ne correspond pas. Suppression annulée.");
-      }
-      return;
-    }
+    const confirmed = await showConfirm({
+      title: 'Supprimer l\'événement',
+      message: `Attention: Cette action supprimera définitivement l'événement "${event.name}" et toutes ses photos. Voulez-vous continuer ?`,
+      confirmText: 'Oui, supprimer définitivement',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch(`/api/events/${event.id}`, {
@@ -205,14 +278,14 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
       });
       const data = await res.json();
       if (data.success) {
-        alert("L'événement a été supprimé avec succès.");
+        await showAlert({ title: 'Succès', message: "L'événement a été supprimé avec succès.", variant: 'success' });
         window.location.href = '/';
       } else {
-        alert(data.error || "Une erreur est survenue lors de la suppression de l'événement.");
+        await showAlert({ title: 'Erreur', message: data.error || "Une erreur est survenue lors de la suppression.", variant: 'danger' });
       }
     } catch (err) {
       console.error(err);
-      alert("Erreur de communication avec le serveur.");
+      await showAlert({ title: 'Erreur', message: "Erreur de communication avec le serveur.", variant: 'danger' });
     }
   };
 
@@ -522,10 +595,14 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                 {/* Copier le lien d'invitation */}
                 <button 
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const inviteUrl = `${window.location.origin}?invite=${event.code}`;
                     navigator.clipboard.writeText(inviteUrl);
-                    alert("Lien d'invitation copié dans le presse-papiers !");
+                    await showAlert({
+                      title: 'Lien copié',
+                      message: "Lien d'invitation copié dans le presse-papiers !",
+                      variant: 'success'
+                    });
                   }}
                   className="btn btn-secondary w-full animate-fade-in"
                   style={{ 
@@ -561,6 +638,89 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                 {isSavingSettings ? 'Enregistrement...' : 'Sauvegarder les paramètres'}
               </button>
             </form>
+          </div>
+
+          {/* Co-Hôtes */}
+          <div className="glass-card animate-fade-in" style={{ marginTop: '1rem', position: 'relative' }}>
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Users size={18} className="text-primary" /> Co-hôtes (Mutualisation)
+              {currentUser?.plan === 'free' && (
+                <span style={{ 
+                  background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', 
+                  color: 'white', 
+                  fontSize: '0.65rem', 
+                  padding: '0.15rem 0.4rem', 
+                  borderRadius: '12px', 
+                  fontWeight: 700,
+                  marginLeft: 'auto',
+                  letterSpacing: '0.05em'
+                }}>PREMIUM</span>
+              )}
+            </h3>
+            
+            {currentUser?.plan === 'free' && (
+              <div 
+                style={{
+                  position: 'absolute',
+                  top: '3rem',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  zIndex: 10,
+                  cursor: 'pointer',
+                  background: 'transparent'
+                }}
+                onClick={async () => {
+                  await showAlert({
+                    title: 'Fonctionnalité Premium',
+                    message: "La mutualisation de stockage avec des co-hôtes est réservée aux comptes Premium. Mettez à niveau votre compte pour ajouter des co-hôtes et combiner vos espaces de stockage.",
+                    variant: 'warning',
+                    confirmText: 'Compris'
+                  });
+                }}
+              />
+            )}
+
+            <form onSubmit={handleAddCohost} style={{ 
+              display: 'flex', 
+              gap: '0.5rem', 
+              marginBottom: '1rem',
+              opacity: currentUser?.plan === 'free' ? 0.5 : 1, 
+              pointerEvents: currentUser?.plan === 'free' ? 'none' : 'auto',
+              filter: currentUser?.plan === 'free' ? 'grayscale(0.5)' : 'none'
+            }}>
+              <input 
+                type="email" 
+                className="form-control" 
+                placeholder="Email de l'utilisateur"
+                value={newCohostEmail}
+                onChange={(e) => setNewCohostEmail(e.target.value)}
+                required
+                style={{ flex: 1 }}
+              />
+              <button type="submit" className="btn btn-primary" disabled={isAddingCohost}>
+                <Plus size={16} /> Ajouter
+              </button>
+            </form>
+            {cohostError && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: '-0.5rem', marginBottom: '1rem' }}>{cohostError}</p>}
+            
+            {cohosts.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Aucun co-hôte pour cet événement. Ajoutez un co-hôte ayant un plan Premium pour augmenter l'espace de stockage.</p>
+            ) : (
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {cohosts.map(c => (
+                  <li key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.05)', padding: '0.5rem 0.75rem', borderRadius: '8px' }}>
+                    <div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{c.name || c.email}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Plan : <span style={{ color: 'var(--color-accent)' }}>{c.plan || 'Free'}</span></div>
+                    </div>
+                    <button onClick={() => handleDeleteCohost(c.id)} style={{ background: 'transparent', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', padding: '0.25rem' }}>
+                      <X size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Zone de Danger */}

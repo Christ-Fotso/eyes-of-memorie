@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Trash2, ShieldAlert, CreditCard, RefreshCw, LogOut } from 'lucide-react';
+import { useDialog } from '../contexts/DialogContext';
 
 export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
   const [quotaData, setQuotaData] = useState(null);
@@ -7,6 +8,7 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const { showAlert, showConfirm } = useDialog();
 
   const fetchQuota = async () => {
     setIsLoading(true);
@@ -30,7 +32,13 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
   }, []);
 
   const handleUnsubscribe = async () => {
-    if (!window.confirm('Voulez-vous vraiment résilier votre abonnement premium ? Vos quotas repasseront au plan Gratuit (10 GB).')) return;
+    const confirmed = await showConfirm({
+      title: 'Résilier l\'abonnement',
+      message: 'Voulez-vous vraiment résilier votre abonnement premium ? Vos quotas repasseront au plan Gratuit (10 GB).',
+      confirmText: 'Oui, résilier',
+      variant: 'warning'
+    });
+    if (!confirmed) return;
     setIsLoading(true);
     setError('');
     setMessage('');
@@ -55,7 +63,13 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
   };
 
   const handleClearStorage = async () => {
-    if (!window.confirm('ATTENTION: Cette action va supprimer définitivement toutes les photos importées dans les événements que vous organisez. Cette action est irréversible. Voulez-vous continuer ?')) return;
+    const confirmed = await showConfirm({
+      title: 'Nettoyer le stockage',
+      message: 'ATTENTION: Cette action va supprimer définitivement toutes les photos importées dans les événements que vous organisez. Cette action est irréversible. Voulez-vous continuer ?',
+      confirmText: 'Oui, tout supprimer',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
     setIsLoading(true);
     setError('');
     setMessage('');
@@ -90,7 +104,11 @@ export default function SubscriptionManager({ currentUser, onBack, onLogout }) {
       });
       const data = await res.json();
       if (data.success) {
-        alert('Votre compte a été supprimé avec succès. Au revoir !');
+        await showAlert({
+          title: 'Compte supprimé',
+          message: 'Votre compte a été supprimé avec succès. Au revoir !',
+          variant: 'success'
+        });
         if (onLogout) {
           onLogout();
         } else {

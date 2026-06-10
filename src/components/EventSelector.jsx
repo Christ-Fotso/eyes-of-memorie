@@ -19,6 +19,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
   const [eventCodeInput, setEventCodeInput] = useState('');
   const [formError, setFormError] = useState('');
   const [contributorsByDefault, setContributorsByDefault] = useState(false);
+  const [addonPlan, setAddonPlan] = useState('');
 
   // Global Face ID profile states
   const [globalProfile, setGlobalProfile] = useState(null);
@@ -274,8 +275,25 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
       const data = await res.json();
 
       if (data.success) {
+        if (addonPlan) {
+          try {
+            await fetch('/api/payments/mock-checkout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                userId: currentUser.id,
+                eventId: data.event.id,
+                plan: addonPlan,
+                amount: addonPlan === 'event_s' ? 9.99 : addonPlan === 'event_m' ? 17.99 : 25.99
+              })
+            });
+          } catch(e) {
+            console.error('Error activating addon:', e);
+          }
+        }
         setShowCreateModal(false);
         setEventName('');
+        setAddonPlan('');
         setContributorsByDefault(false);
         fetchEvents();
       } else {
@@ -547,11 +565,11 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
       {/* CREATE EVENT MODAL */}
       {showCreateModal && (
         <div className="lightbox-modal animate-fade-in" onClick={() => setShowCreateModal(false)}>
-          <div className="glass-card" style={{ maxWidth: '400px', width: '90%', background: '#0e0b1e' }} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ marginBottom: '1.5rem' }}>Créer un Événement</h2>
-            <form onSubmit={handleCreateEvent}>
+          <div className="glass-card" style={{ width: '100%', maxWidth: '500px', background: '#0e0b1e', padding: '2rem', borderRadius: '24px' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginBottom: '2rem', fontSize: '1.75rem', textAlign: 'center' }}>Créer un Événement</h2>
+            <form onSubmit={handleCreateEvent} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div className="form-group">
-                <label>Nom de l'événement</label>
+                <label style={{ fontSize: '0.9rem', marginBottom: '0.5rem', display: 'block', color: 'var(--text-muted)' }}>Nom de l'événement</label>
                 <input 
                   type="text" 
                   className="form-control" 
@@ -559,47 +577,63 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
                   required
+                  style={{ padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 />
               </div>
 
               <div className="form-group">
-                <label>Type d'événement</label>
+                <label style={{ fontSize: '0.9rem', marginBottom: '0.5rem', display: 'block', color: 'var(--text-muted)' }}>Type d'événement</label>
                 <select 
                   className="form-control"
                   value={eventType}
                   onChange={(e) => setEventType(e.target.value)}
-                  style={{ background: '#1c1735' }}
+                  style={{ background: '#1c1735', padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 >
-                  <option value="Mariage">Mariage 💍</option>
-                  <option value="Anniversaire">Anniversaire 🎂</option>
-                  <option value="Soirée">Soirée / Fête 🥳</option>
-                  <option value="Autre">Autre 🌟</option>
+                  <option value="Mariage">Mariage</option>
+                  <option value="Anniversaire">Anniversaire</option>
+                  <option value="Soirée">Soirée / Fête</option>
+                  <option value="Autre">Autre</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>Date de l'événement</label>
+                <label style={{ fontSize: '0.9rem', marginBottom: '0.5rem', display: 'block', color: 'var(--text-muted)' }}>Date</label>
                 <input 
                   type="date" 
                   className="form-control" 
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
                   required
+                  style={{ padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 />
               </div>
 
-              <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '1rem 0' }}>
+              <div className="form-group">
+                <label style={{ fontSize: '0.9rem', marginBottom: '0.5rem', display: 'block', color: 'var(--text-muted)' }}>
+                  Options de stockage (Coffre-fort additionnel)
+                </label>
+                <select 
+                  className="form-control"
+                  value={addonPlan}
+                  onChange={(e) => setAddonPlan(e.target.value)}
+                  style={{ background: '#1c1735', padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
+                >
+                  <option value="">Aucun (Utiliser mon quota actuel)</option>
+                  <option value="event_s">Coffre-fort Event S (30 GB) - 9.99€</option>
+                  <option value="event_m">Coffre-fort Event M (60 GB) - 17.99€</option>
+                  <option value="event_l">Coffre-fort Event L (99 GB) - 25.99€</option>
+                </select>
+              </div>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
-                  id="evt-contributors-default" 
                   checked={contributorsByDefault}
                   onChange={(e) => setContributorsByDefault(e.target.checked)}
-                  style={{ width: 'auto', cursor: 'pointer' }}
+                  style={{ width: '24px', height: '24px', cursor: 'pointer' }}
                 />
-                <label htmlFor="evt-contributors-default" style={{ marginBottom: 0, cursor: 'pointer', fontSize: '0.85rem' }}>
-                  Tout le monde est contributeur par défaut
-                </label>
-              </div>
+                <span style={{ fontSize: '0.95rem' }}>Tout le monde est contributeur par défaut</span>
+              </label>
 
               {formError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>{formError}</p>}
 

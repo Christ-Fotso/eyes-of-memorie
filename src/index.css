@@ -2918,3 +2918,61 @@ h1, h2, h3, h4, h5, h6 {
     flex: 1 1 100%;
   }
 }
+
+/* =========================================================================
+   📱 MOBILE-FIRST & TOUCH TARGETS ENHANCEMENTS 
+   ========================================================================= */
+
+@media (max-width: 768px) {
+  /* Bottom Sheet Modals for Mobile */
+  .lightbox-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .lightbox-modal > .glass-card, 
+  .lightbox-modal > .lightbox-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom: none !important;
+    padding: 2.5rem 1.5rem 2rem 1.5rem !important;
+    animation: slideUp 0.3s ease-out forwards;
+    /* Extra padding at bottom for safe area / home indicator */
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom)) !important;
+    margin: 0 !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Ensure inputs have massive touch targets */
+  .form-control {
+    padding: 1.15rem 1rem !important;
+    font-size: 16px !important; /* Prevents iOS auto-zoom */
+    border-radius: 12px !important;
+  }
+
+  /* Massive CTA Buttons */
+  .btn {
+    padding: 1.15rem 1.5rem !important;
+    font-size: 1.05rem !important;
+    border-radius: 14px !important;
+    min-height: 56px !important; /* Standard touch target size */
+  }
+
+  /* Checkboxes scaling */
+  input[type="checkbox"] {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
