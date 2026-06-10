@@ -2925,26 +2925,24 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (max-width: 768px) {
   /* Bottom Sheet Modals for Mobile */
-  /* Bottom Sheet Modals for Mobile (Only for glass-cards inside modal, NOT lightbox image viewer) */
+  /* Centered Modals for Mobile (Only for glass-cards inside modal, NOT lightbox image viewer) */
   .lightbox-modal {
     align-items: center !important;
     justify-content: center !important;
-    padding: 0 !important;
+    padding: 1rem !important;
   }
 
   .lightbox-modal > .glass-card {
     width: 100% !important;
-    max-width: 100% !important;
-    border-radius: 24px 24px 0 0 !important;
-    border-bottom: none !important;
-    padding: 2.5rem 1.5rem 2rem 1.5rem !important;
-    animation: slideUp 0.3s ease-out forwards;
-    /* Extra padding at bottom for safe area / home indicator */
-    padding-bottom: calc(2rem + env(safe-area-inset-bottom)) !important;
-    margin: 0 !important;
+    max-width: 500px !important;
+    border-radius: 24px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    padding: 2rem 1.5rem !important;
+    animation: fadeIn 0.3s ease-out forwards;
+    margin: auto !important;
     max-height: 90vh !important;
     overflow-y: auto !important;
-    align-self: flex-end; /* push card to bottom */
+    align-self: center !important;
   }
 
   /* Image Viewer specific mobile fixes */
