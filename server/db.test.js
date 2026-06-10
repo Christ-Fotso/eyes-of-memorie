@@ -159,3 +159,83 @@ test('Admin Access Control Simulation', async (t) => {
   });
 });
 
+// 4. Test d'intégrité de la table des Plans
+test('Plans Integrity Verification', async (t) => {
+  const db = getDB();
+
+  await t.test('should have essential base plans defined in the database', async () => {
+    const freePlan = await db.get('SELECT * FROM plans WHERE id = ?', 'free');
+    const starterPlan = await db.get('SELECT * FROM plans WHERE id = ?', 'starter');
+    const proPlan = await db.get('SELECT * FROM plans WHERE id = ?', 'pro');
+
+    assert.ok(freePlan, 'Free plan should exist in database to prevent frontend crashes');
+    assert.ok(starterPlan, 'Starter plan should exist in database');
+    assert.ok(proPlan, 'Pro plan should exist in database');
+  });
+
+  await t.test('should have essential event plans defined in the database', async () => {
+    const eventSPlan = await db.get('SELECT * FROM plans WHERE id = ?', 'event_s');
+    assert.ok(eventSPlan, 'Event S plan should exist in database');
+  });
+});
+
+// 5. Test pour le Mock Checkout et Sécurité des Prix
+test('Payment Checkout Price Security Simulation', async (t) => {
+  const db = getDB();
+  
+  await t.test('should correctly resolve yearly price for a plan from the database, ignoring frontend payload', async () => {
+    // Simulate what the mock-checkout route does when it receives a payload
+    const frontendPayload = { plan: 'starter', billingCycle: 'yearly', amount: 0 }; // malicious frontend sends 0€
+    
+    // Server logic
+    const planRow = await db.get('SELECT * FROM plans WHERE id = ?', frontendPayload.plan);
+    assert.ok(planRow, 'Plan should exist');
+    
+    const realAmount = isNaN(parseFloat(planRow.price_yearly)) && isNaN(parseFloat(planRow.price_monthly)) 
+      ? 0 
+      : (frontendPayload.billingCycle === 'yearly' ? parseFloat(planRow.price_yearly) : parseFloat(planRow.price_monthly));
+      
+    // The server should resolve to the DB price, not the 0€ sent by frontend
+    assert.strictEqual(realAmount, parseFloat(planRow.price_yearly), 'The resolved amount must match the DB price, ignoring frontend amount');
+    assert.notStrictEqual(realAmount, frontendPayload.amount, 'The resolved amount must not be the malicious 0€');
+  });
+
+  await t.test('should correctly resolve monthly price for a plan', async () => {
+    const frontendPayload = { plan: 'pro', billingCycle: 'monthly', amount: 1 }; // wrong price
+    const planRow = await db.get('SELECT * FROM plans WHERE id = ?', frontendPayload.plan);
+    
+    const realAmount = frontendPayload.billingCycle === 'yearly' ? parseFloat(planRow.price_yearly) : parseFloat(planRow.price_monthly);
+      
+    assert.strictEqual(realAmount, parseFloat(planRow.price_monthly), 'The resolved amount must match the DB monthly price');
+    assert.notStrictEqual(realAmount, frontendPayload.amount, 'The resolved amount must not be the malicious amount');
+  });
+});
+
+// 6. Test de Validation de Code d'Invitation d'Événement
+test('Event Contributor Code Validation Simulation', async (t) => {
+  const db = getDB();
+  
+  await t.test('should securely validate event access via contributor code', async () => {
+    // Create a dummy event with a specific contributor code
+    const eventId = 'evt_test_' + Date.now();
+    const contributorCode = 'SECRET-CODE-123';
+    
+    await db.run(
+      'INSERT INTO events (id, name, type, date, code, creatorId, contributorCode) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      eventId, 'Test Event', 'private', '2023-01-01', 'CODE-' + Date.now(), 'user_organisateur', contributorCode
+    );
+
+    // Simulate join logic
+    const event = await db.get('SELECT id, contributorCode FROM events WHERE contributorCode = ?', contributorCode);
+    
+    assert.ok(event, 'Event should be found with correct contributor code');
+    assert.strictEqual(event.id, eventId, 'Found event should match the inserted event');
+
+    // Simulate invalid code
+    const invalidEvent = await db.get('SELECT id FROM events WHERE contributorCode = ?', 'WRONG-CODE');
+    assert.strictEqual(invalidEvent, undefined, 'No event should be returned for an incorrect contributor code');
+
+    // Cleanup
+    await db.run('DELETE FROM events WHERE id = ?', eventId);
+  });
+});

@@ -1278,7 +1278,7 @@ app.post('/api/admin/events/:eventId/cohosts', checkEventCreator, async (req, re
     await recalculateEventQuota(db, eventId);
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: 'Erreur lors de l\\'ajout du co-hôte' });
+    res.status(500).json({ error: "Erreur lors de l'ajout du co-hôte" });
   }
 });
 
