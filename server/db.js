@@ -320,7 +320,7 @@ export async function initDB() {
         },
         {
           id: 'starter',
-          name: '⭐ Starter',
+          name: 'Starter',
           type: 'subscription',
           price_monthly: 3.49,
           price_yearly: 21.99,
@@ -335,7 +335,7 @@ export async function initDB() {
         },
         {
           id: 'pro',
-          name: '🚀 Pro',
+          name: 'Pro',
           type: 'subscription',
           price_monthly: 4.99,
           price_yearly: 35.99,
@@ -350,7 +350,7 @@ export async function initDB() {
         },
         {
           id: 'event_s',
-          name: '📦 Event S',
+          name: 'Event S',
           type: 'event',
           price_monthly: null,
           price_yearly: 9.99,
@@ -365,7 +365,7 @@ export async function initDB() {
         },
         {
           id: 'event_m',
-          name: '📦 Event M',
+          name: 'Event M',
           type: 'event',
           price_monthly: null,
           price_yearly: 17.99,
@@ -380,7 +380,7 @@ export async function initDB() {
         },
         {
           id: 'event_l',
-          name: '📦 Event L',
+          name: 'Event L',
           type: 'event',
           price_monthly: null,
           price_yearly: 25.99,

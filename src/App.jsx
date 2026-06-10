@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Search, Settings, Users, User, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard } from 'lucide-react';
+import { Camera, Search, Settings, Users, User, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard, Diamond } from 'lucide-react';
 import { ClerkProvider, useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
@@ -446,7 +446,7 @@ export default function App() {
                     className="btn-upgrade nav-upgrade-btn"
                     onClick={() => window.location.href = '/premium'}
                   >
-                    💎 <span>Passer Premium</span>
+                    <Diamond size={16} style={{ marginRight: '8px' }} /> <span>Passer Premium</span>
                   </button>
                   <UserButton 
                     appearance={{

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Calendar, Plus, DoorOpen, Image as ImageIcon, Heart, Gift, GlassWater, Landmark, User, Camera, Upload, AlertTriangle, HardDrive } from 'lucide-react';
+import { Sparkles, Calendar, Plus, DoorOpen, Image as ImageIcon, Heart, Gift, GlassWater, Landmark, User, Camera, Upload, AlertTriangle, HardDrive, Diamond } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 
 const isCameraSupported = typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -823,7 +823,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                       window.location.href = '/premium';
                     }}
                   >
-                    💎 Passer Premium
+                    <Diamond size={16} style={{ marginRight: '8px' }} /> <span>Passer Premium</span>
                   </button>
                 </div>
               )}
