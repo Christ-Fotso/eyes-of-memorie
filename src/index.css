@@ -2984,6 +2984,10 @@ h1, h2, h3, h4, h5, h6 {
     font-size: 16px !important; /* Prevents iOS auto-zoom */
     border-radius: 12px !important;
   }
+  
+  .search-input {
+    padding-left: 2.75rem !important;
+  }
 
   /* Massive CTA Buttons */
   .btn {
