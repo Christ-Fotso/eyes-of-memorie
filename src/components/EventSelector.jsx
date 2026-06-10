@@ -388,7 +388,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
       {/* Title Area */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '2.5rem', background: 'linear-gradient(135deg, #fff 30%, #c084fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h1 style={{ fontSize: '2.5rem', background: 'linear-gradient(135deg, var(--text-primary) 30%, #c084fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             Vos Événements
           </h1>
           <p style={{ color: 'var(--text-muted)' }}>Créez ou rejoignez un événement pour retrouver toutes vos photos.</p>
