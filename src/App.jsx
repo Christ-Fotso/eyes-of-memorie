@@ -70,7 +70,14 @@ export default function App() {
     const urlParams = new URLSearchParams(window.location.search);
     const code = urlParams.get('invite');
     if (code) {
-      setInviteCode(code.trim().toUpperCase());
+      const parsedCode = code.trim().toUpperCase();
+      setInviteCode(parsedCode);
+      localStorage.setItem('pending_event_invite', parsedCode);
+    } else {
+      const pendingCode = localStorage.getItem('pending_event_invite');
+      if (pendingCode) {
+        setInviteCode(pendingCode);
+      }
     }
   }, []);
 
@@ -94,6 +101,7 @@ export default function App() {
             url.searchParams.delete('invite');
             window.history.replaceState({}, '', url.pathname + url.search);
             setInviteCode(null);
+            localStorage.removeItem('pending_event_invite');
 
             if (!data.configured) {
               setConfigEvent(data.event);

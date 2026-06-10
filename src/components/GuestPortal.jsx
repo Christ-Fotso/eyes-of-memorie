@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, Image as ImageIcon, Sparkles, Key, CheckCircle, Camera, Edit2, AlertTriangle } from 'lucide-react';
+import { Upload, Image as ImageIcon, Sparkles, Key, CheckCircle, Camera, Edit2, AlertTriangle, Share2 } from 'lucide-react';
 import { detectSingleFaceDescriptor, resizeImageToMax } from '../utils/faceApi';
 import { useUploadQueue } from '../hooks/useUploadQueue';
 import { useDialog } from '../contexts/DialogContext';
@@ -728,6 +728,59 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
               </div>
             )}
 
+            {/* Invitation Card */}
+            {member && (
+              <div className="glass-card">
+                <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Share2 size={18} className="text-primary" /> Inviter un ami
+                </h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+                  Partagez cette galerie avec d'autres invités pour qu'ils retrouvent leurs photos.
+                </p>
+                <button 
+                  type="button"
+                  onClick={async () => {
+                    const inviteUrl = `${window.location.origin}?invite=${event.code}`;
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({
+                          title: `Rejoins la galerie : ${event.name}`,
+                          text: `Tu es invité(e) à rejoindre la galerie photo "${event.name}" sur Eyes of Memorie !`,
+                          url: inviteUrl,
+                        });
+                      } catch (err) {
+                        if (err.name !== 'AbortError') console.error('Share error:', err);
+                      }
+                    } else {
+                      navigator.clipboard.writeText(inviteUrl);
+                      await showAlert({
+                        title: 'Lien copié',
+                        message: "Lien d'invitation copié dans le presse-papiers !",
+                        variant: 'success'
+                      });
+                    }
+                  }}
+                  className="btn btn-secondary w-full animate-fade-in"
+                  style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    gap: '0.5rem', 
+                    padding: '0.55rem', 
+                    fontSize: '0.8rem',
+                    background: 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: 600
+                  }}
+                >
+                  <Share2 size={14} />
+                  <span>Partager l'invitation</span>
+                </button>
+              </div>
+            )}
+
             {/* Contributor Promotion */}
             {member && !member.isContributor && (
               <div className="glass-card">
@@ -764,41 +817,7 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
                   Vous êtes contributeur de cet événement ! Ajoutez les clichés que vous avez pris.
                 </p>
 
-                {/* Copier le lien d'invitation */}
-                <button 
-                  type="button"
-                  onClick={async () => {
-                    const inviteUrl = `${window.location.origin}?invite=${event.code}`;
-                    navigator.clipboard.writeText(inviteUrl);
-                    await showAlert({
-                      title: 'Lien copié',
-                      message: "Lien d'invitation copié dans le presse-papiers !",
-                      variant: 'success'
-                    });
-                  }}
-                  className="btn btn-secondary w-full animate-fade-in"
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    gap: '0.5rem', 
-                    padding: '0.55rem', 
-                    fontSize: '0.8rem',
-                    background: 'linear-gradient(135deg, var(--color-accent) 0%, var(--color-primary) 100%)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: 600,
-                    marginBottom: '1.25rem'
-                  }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                  </svg>
-                  <span>Inviter un ami</span>
-                </button>
-                
+                {/* Copier le lien d'invitation retiré d'ici */}
                 <div 
                   className="dropzone" 
                   style={{ padding: '1.5rem 1rem' }}
@@ -1161,33 +1180,7 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
             <div className="lightbox-img-wrapper">
               <img src={selectedPhoto.path} alt="Grand Format" className="lightbox-img" id={`lightbox-image-${selectedPhoto.id}`} />
               
-              {/* Highlight guest's face */}
-              {selectedPhoto.matchBox && (
-                <div 
-                  className="face-highlight-box"
-                  ref={(el) => {
-                    if (!el) return;
-                    const img = document.getElementById(`lightbox-image-${selectedPhoto.id}`);
-                    if (img) {
-                      const updatePosition = () => {
-                        const naturalW = img.naturalWidth;
-                        const naturalH = img.naturalHeight;
-                        if (naturalW && naturalH) {
-                          el.style.left = `${(selectedPhoto.matchBox.x / naturalW) * 100}%`;
-                          el.style.top = `${(selectedPhoto.matchBox.y / naturalH) * 100}%`;
-                          el.style.width = `${(selectedPhoto.matchBox.width / naturalW) * 100}%`;
-                          el.style.height = `${(selectedPhoto.matchBox.height / naturalH) * 100}%`;
-                        }
-                      };
-                      if (img.complete) {
-                        updatePosition();
-                      } else {
-                        img.onload = updatePosition;
-                      }
-                    }
-                  }}
-                />
-              )}
+
             </div>
 
             <div className="lightbox-meta">

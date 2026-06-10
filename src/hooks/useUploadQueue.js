@@ -111,17 +111,15 @@ export function useUploadQueue({
           img.onerror = reject;
         });
 
-        // 2. Resize (seulement pour comptes gratuits)
+        // 2. Original Quality (No resizing for any plan)
         updateItem(item.id, { status: 'detecting' });
-        const canvas = isPremium
-          ? (() => {
-              const c = document.createElement('canvas');
-              c.width  = img.naturalWidth;
-              c.height = img.naturalHeight;
-              c.getContext('2d').drawImage(img, 0, 0);
-              return c;
-            })()
-          : resizeImageToMax(img, 1920);  // 1920px max pour gratuits
+        const canvas = (() => {
+          const c = document.createElement('canvas');
+          c.width  = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          return c;
+        })();
 
         // 3. Détection faciale
         const detectedFaces = await detectAllFacesDescriptors(canvas);

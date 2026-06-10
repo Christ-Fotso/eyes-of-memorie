@@ -392,137 +392,42 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
       {/* Main Grid */}
       <div className="layout-grid">
         
-        {/* Left Side: Upload & Code */}
-        <div className="sidebar-col">
+        {/* Main Settings Column */}
+        <div className="sidebar-col" style={{ gridColumn: '1 / -1', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
           
-          {/* Upload Zone */}
+          {/* Email Invite Zone */}
           <div className="glass-card">
             <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Upload size={18} className="text-cyan" /> Téléchargement en masse
+              <Share2 size={18} className="text-cyan" /> Inviter par Email
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-              Glissez des photos de l'événement ici. L'intelligence artificielle s'occupe de scanner et regrouper les visages.
+              Invitez une personne à rejoindre la plateforme et l'événement en un seul clic.
             </p>
-
-            <div 
-              className="dropzone"
-              onClick={() => document.getElementById('organizer-bulk-input').click()}
-            >
-              <Upload size={32} className="dropzone-icon" style={{ color: 'var(--color-secondary)' }} />
-              <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>Sélectionner les fichiers</p>
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                {currentUser?.plan === 'free' ? 'Max 15 MB par photo (compte gratuit)' : 'Qualité originale — aucune limite'}
-              </p>
-              <input 
-                type="file" 
-                id="organizer-bulk-input"
-                className="file-input" 
-                multiple 
-                accept="image/*"
-                onChange={handleBulkFileSelect}
-              />
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Adresse e-mail du participant</label>
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
+                <input 
+                  type="email" 
+                  id="invite-email-input"
+                  className="form-control" 
+                  placeholder="exemple@email.com"
+                  style={{ flex: 1 }}
+                />
+                <button 
+                  className="btn btn-cyan"
+                  onClick={() => {
+                    const email = document.getElementById('invite-email-input').value;
+                    if (!email) return;
+                    const inviteUrl = `${window.location.origin}?invite=${event.code}`;
+                    const subject = encodeURIComponent(`Invitation à l'événement: ${event.name}`);
+                    const body = encodeURIComponent(`Bonjour,\n\nJe vous invite à rejoindre mon événement "${event.name}" sur Eyes of Memorie.\n\nVous pourrez y retrouver toutes vos photos automatiquement grâce à la reconnaissance faciale !\n\nCliquez sur ce lien pour créer votre compte et rejoindre l'événement instantanément :\n${inviteUrl}\n\nÀ très vite !`);
+                    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+                  }}
+                >
+                  Envoyer l'invitation
+                </button>
+              </div>
             </div>
-
-            {/* File size errors */}
-            {fileErrors.length > 0 && (
-              <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                {fileErrors.map((err, i) => (
-                  <div key={i} className="upload-error-banner">
-                    <AlertCircle size={14} />
-                    <span>{err}</span>
-                  </div>
-                ))}
-                <button className="btn btn-secondary btn-sm" onClick={() => setFileErrors([])} style={{ alignSelf: 'flex-end', fontSize: '0.72rem' }}>Fermer</button>
-              </div>
-            )}
-
-            {uploadQueue.length > 0 && (
-              <div className="upload-queue">
-                {/* Header with controls */}
-                <div className="queue-header">
-                  <div className="queue-progress-info">
-                    <span className="queue-title">
-                      {queueStats.done} / {queueStats.total} photos
-                    </span>
-                    {queueStats.failed > 0 && (
-                      <span className="queue-failed-badge">{queueStats.failed} échec(s)</span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.4rem' }}>
-                    {isUploading && (
-                      isPaused ? (
-                        <button className="btn btn-secondary btn-sm" onClick={resumeQueue}>
-                          <Play size={12} /> Reprendre
-                        </button>
-                      ) : (
-                        <button className="btn btn-secondary btn-sm" onClick={pauseQueue}>
-                          <Pause size={12} /> Pause
-                        </button>
-                      )
-                    )}
-                    <button 
-                      className="btn btn-secondary btn-sm"
-                      onClick={clearQueue}
-                      disabled={isUploading && !isPaused}
-                      style={{ fontSize: '0.72rem' }}
-                    >
-                      Vider
-                    </button>
-                  </div>
-                </div>
-
-                {/* Global progress bar */}
-                <div className="queue-progress-bar-track">
-                  <div 
-                    className="queue-progress-bar-fill"
-                    style={{ width: `${queueStats.progress}%` }}
-                  />
-                </div>
-
-                {/* Per-photo list */}
-                <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
-                  {uploadQueue.map(item => (
-                    <div key={item.id} className="queue-item">
-                      <div className="queue-item-info">
-                        <img src={item.thumbnail} alt="thumb" className="queue-thumbnail" />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <span className="queue-filename">{item.filename}</span>
-                          {item.error && (
-                            <p style={{ fontSize: '0.7rem', color: 'var(--color-danger)', margin: '0.2rem 0 0', lineHeight: 1.3 }}>{item.error}</p>
-                          )}
-                        </div>
-                      </div>
-                      <span className={`queue-status ${item.status}`}>
-                        {item.status === 'pending'   && 'En attente'}
-                        {item.status === 'resizing'  && 'Redim...'}
-                        {item.status === 'detecting' && 'Scan IA...'}
-                        {item.status === 'uploading' && 'Upload...'}
-                        {item.status === 'retrying'  && `Retry ${item.attempts}/3`}
-                        {item.status === 'done'      && `✓ ${item.facesFound} visage(s)`}
-                        {item.status === 'failed'    && '✕ Échec'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Action buttons */}
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
-                  {!isUploading ? (
-                    <button 
-                      className="btn btn-cyan w-full"
-                      onClick={startQueue}
-                      disabled={!uploadQueue.some(i => i.status === 'pending')}
-                    >
-                      Lancer le traitement ({queueStats.pending} photo{queueStats.pending > 1 ? 's' : ''})
-                    </button>
-                  ) : (
-                    <button className="btn btn-secondary w-full" disabled>
-                      {isPaused ? '⏸ En pause...' : `Traitement en cours — ${queueStats.done}/${queueStats.total}`}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Paramètres de l'événement Form */}
@@ -740,235 +645,9 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
               Supprimer l'événement
             </button>
           </div>
-
         </div>
-
-        {/* Right Side: Event Library */}
-        <div className="main-col">
-          <div className="glass-card">
-            <div className="gallery-header">
-              <h2>Bibliothèque Générale ({photos.length} photos)</h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Cliquez pour afficher les correspondances d'identités</p>
-            </div>
-
-            {photos.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '5rem 2rem', color: 'var(--text-muted)' }}>
-                <ImageIcon size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
-                <h3>Aucune photo dans la galerie</h3>
-                <p style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                  Glissez des clichés dans la zone de téléchargement pour lancer l'album collaboratif.
-                </p>
-              </div>
-            ) : (
-              <div className="gallery-grid">
-                {photos.map((photo, idx) => (
-                  <div 
-                    key={photo.id} 
-                    className="gallery-item"
-                    onClick={() => setSelectedIndex(idx)}
-                  >
-                    <img src={photo.path} alt="Événement" className="gallery-img" />
-                    <button 
-                      className="btn btn-secondary" 
-                      style={{
-                        position: 'absolute',
-                        top: '10px',
-                        right: '10px',
-                        background: 'rgba(239, 68, 68, 0.2)',
-                        border: '1px solid rgba(239, 68, 68, 0.4)',
-                        padding: '0.35rem',
-                        borderRadius: '6px',
-                        color: '#f87171',
-                        opacity: 0,
-                        transition: 'var(--transition-smooth)'
-                      }}
-                      onClick={(e) => handleDeletePhoto(photo.id, e)}
-                      title="Supprimer la photo"
-                      id={`delete-photo-btn-${photo.id}`}
-                      onMouseEnter={() => {
-                        const el = document.getElementById(`delete-photo-btn-${photo.id}`);
-                        if (el) el.style.background = 'rgba(239, 68, 68, 0.8)';
-                      }}
-                      onMouseLeave={() => {
-                        const el = document.getElementById(`delete-photo-btn-${photo.id}`);
-                        if (el) el.style.background = 'rgba(239, 68, 68, 0.2)';
-                      }}
-                      ref={(el) => {
-                        if (el && el.parentElement) {
-                          el.parentElement.addEventListener('mouseenter', () => el.style.opacity = '1');
-                          el.parentElement.addEventListener('mouseleave', () => el.style.opacity = '0');
-                        }
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                    <div className="gallery-item-overlay">
-                      <div className="gallery-item-info">
-                        <span className="gallery-item-uploader">Par {photo.uploaderName}</span>
-                        <span className="gallery-item-date">{new Date(photo.uploadedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                      </div>
-                      <span 
-                        style={{
-                          fontSize: '0.75rem',
-                          background: 'rgba(6, 182, 212, 0.15)',
-                          color: '#22d3ee',
-                          padding: '0.2rem 0.5rem',
-                          borderRadius: '10px',
-                          fontWeight: 600
-                        }}
-                      >
-                        {photo.faces ? photo.faces.length : 0} face(s)
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
       </div>
 
-      {/* Lightbox with Interactive Face Tags */}
-      {selectedPhoto && (
-        <div className="lightbox-modal animate-fade-in" onClick={() => setSelectedIndex(null)}>
-          <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox-close" onClick={() => setSelectedIndex(null)}>✕</button>
-
-            {/* Counter */}
-            <div className="lightbox-counter">{selectedIndex + 1} / {photos.length}</div>
-
-            {/* Prev button */}
-            {selectedIndex > 0 && (
-              <button className="lightbox-nav lightbox-prev" onClick={() => setSelectedIndex(i => i - 1)}>
-                &#8249;
-              </button>
-            )}
-
-            {/* Next button */}
-            {selectedIndex < photos.length - 1 && (
-              <button className="lightbox-nav lightbox-next" onClick={() => setSelectedIndex(i => i + 1)}>
-                &#8250;
-              </button>
-            )}
-            
-            <div className="lightbox-img-wrapper">
-              <img src={selectedPhoto.path} alt="Grand format" className="lightbox-img" id={`admin-lightbox-image-${selectedPhoto.id}`} />
-              
-              {/* Highlight squares for ALL faces in the photo */}
-              {selectedPhoto.faces && selectedPhoto.faces.map((face, index) => {
-                const matchedGuest = identifyFaceDescriptor(face.descriptor);
-                
-                return (
-                  <div 
-                    key={index}
-                    style={{
-                      position: 'absolute',
-                      border: matchedGuest ? '2px solid #10b981' : '2px dashed #f59e0b',
-                      borderRadius: '4px',
-                      cursor: 'help',
-                      pointerEvents: 'auto'
-                    }}
-                    ref={(el) => {
-                      if (!el) return;
-                      const img = document.getElementById(`admin-lightbox-image-${selectedPhoto.id}`);
-                      if (img) {
-                        const updatePosition = () => {
-                          const naturalW = img.naturalWidth;
-                          const naturalH = img.naturalHeight;
-                          if (naturalW && naturalH) {
-                            el.style.left = `${(face.box.x / naturalW) * 100}%`;
-                            el.style.top = `${(face.box.y / naturalH) * 100}%`;
-                            el.style.width = `${(face.box.width / naturalW) * 100}%`;
-                            el.style.height = `${(face.box.height / naturalH) * 100}%`;
-                          }
-                        };
-                        if (img.complete) {
-                          updatePosition();
-                        } else {
-                          img.onload = updatePosition;
-                        }
-                      }
-                    }}
-                  >
-                    {/* Floating Tooltip displaying identity */}
-                    <div 
-                      style={{
-                        position: 'absolute',
-                        bottom: '105%',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        background: 'rgba(5, 3, 12, 0.95)',
-                        color: '#fff',
-                        padding: '0.35rem 0.75rem',
-                        borderRadius: '6px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                        border: matchedGuest ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
-                        opacity: 0,
-                        transition: 'var(--transition-smooth)',
-                        pointerEvents: 'none',
-                        boxShadow: '0 4px 10px rgba(0,0,0,0.5)'
-                      }}
-                      ref={(el) => {
-                        if (!el) return;
-                        el.parentElement.addEventListener('mouseenter', () => {
-                          el.style.opacity = '1';
-                          el.style.transform = 'translateX(-50%) translateY(-4px)';
-                        });
-                        el.parentElement.addEventListener('mouseleave', () => {
-                          el.style.opacity = '0';
-                          el.style.transform = 'translateX(-50%)';
-                        });
-                      }}
-                    >
-                      {matchedGuest ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }}></span>
-                          {matchedGuest.name} ({matchedGuest.role})
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#f59e0b' }}>
-                          <span>Visage inconnu</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="lightbox-meta">
-              <div>
-                <p style={{ fontWeight: 600 }}>Cliqué par l'organisateur</p>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                  Prise par {selectedPhoto.uploaderName} • {new Date(selectedPhoto.uploadedAt).toLocaleDateString()}
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button 
-                  className="btn btn-secondary" 
-                  style={{ padding: '0.5rem 1rem', background: 'rgba(239, 68, 68, 0.1)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)' }}
-                  onClick={() => {
-                    handleDeletePhoto(selectedPhoto.id, { stopPropagation: () => {} });
-                    setSelectedIndex(null);
-                  }}
-                >
-                  Supprimer
-                </button>
-                <a 
-                  href={`/api/download-photo?filePath=${encodeURIComponent(selectedPhoto.path)}&filename=${encodeURIComponent(selectedPhoto.filename)}`}
-                  className="btn btn-cyan"
-                  style={{ padding: '0.5rem 1rem' }}
-                >
-                  Télécharger
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

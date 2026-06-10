@@ -1136,8 +1136,8 @@ h1, h2, h3, h4, h5, h6 {
 /* Admin / Contributor Dashboard stats grid */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1rem;
   margin-bottom: 2rem;
 }
 
@@ -1147,7 +1147,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .stat-val {
-  font-size: 2.25rem;
+  font-size: 1.75rem;
   font-weight: 800;
   background: linear-gradient(135deg, var(--color-primary) 30%, var(--color-secondary) 100%);
   -webkit-background-clip: text;
@@ -1186,7 +1186,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .search-input {
   width: 100%;
-  padding-left: 2.5rem;
+  padding-left: 2.75rem !important;
 }
 
 /* Grid of contributors cards */
@@ -2858,7 +2858,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Event Storage Card inside Organizer Settings */
 .event-storage-card {
-  grid-column: span 3;
+  grid-column: 1 / -1;
 }
 
 .event-storage-container {

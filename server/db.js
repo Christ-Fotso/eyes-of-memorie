@@ -322,7 +322,7 @@ export async function initDB() {
           period: null,
           features: JSON.stringify([
             "Queue d'upload (2 slots simultanés)",
-            "Redimensionnement auto des photos (1920px max)",
+            "Qualité originale (aucun redimensionnement)",
             "Scan IA de visages local",
             "Sélection multiple & Téléchargement direct"
           ])
@@ -424,9 +424,20 @@ export async function initDB() {
     // Also remove any stray emojis without spaces just in case
     await db.run("UPDATE plans SET name = REPLACE(name, '⭐', '')");
     await db.run("UPDATE plans SET name = REPLACE(name, '🚀', '')");
-    console.log('Cleaned emojis from plans table.');
+    
+    // Migration: Update the free plan features to reflect no resizing
+    const freePlan = await db.get("SELECT features FROM plans WHERE id = 'free'");
+    if (freePlan) {
+      let featuresArr = JSON.parse(freePlan.features);
+      const updatedFeatures = featuresArr.map(f => 
+        f.includes("Redimensionnement") ? "Qualité originale (aucun redimensionnement)" : f
+      );
+      await db.run("UPDATE plans SET features = ? WHERE id = 'free'", JSON.stringify(updatedFeatures));
+    }
+    
+    console.log('Cleaned emojis and updated free plan features.');
   } catch (cleanErr) {
-    console.error('Error cleaning emojis from plans:', cleanErr);
+    console.error('Error in plan migrations:', cleanErr);
   }
 
   return db;
