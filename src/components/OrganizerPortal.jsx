@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle, Users, Plus, X } from 'lucide-react';
+import { Upload, Image as ImageIcon, Settings, RefreshCw, Trash2, Pause, Play, AlertCircle, Users, Plus, X, Share2 } from 'lucide-react';
 import { resizeImageToMax } from '../utils/faceApi';
 import { useUploadQueue } from '../hooks/useUploadQueue';
 import { useDialog } from '../contexts/DialogContext';

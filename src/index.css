@@ -2925,13 +2925,14 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (max-width: 768px) {
   /* Bottom Sheet Modals for Mobile */
+  /* Bottom Sheet Modals for Mobile (Only for glass-cards inside modal, NOT lightbox image viewer) */
   .lightbox-modal {
-    align-items: flex-end !important;
+    align-items: center !important;
+    justify-content: center !important;
     padding: 0 !important;
   }
 
-  .lightbox-modal > .glass-card, 
-  .lightbox-modal > .lightbox-content {
+  .lightbox-modal > .glass-card {
     width: 100% !important;
     max-width: 100% !important;
     border-radius: 24px 24px 0 0 !important;
@@ -2943,6 +2944,40 @@ h1, h2, h3, h4, h5, h6 {
     margin: 0 !important;
     max-height: 90vh !important;
     overflow-y: auto !important;
+    align-self: flex-end; /* push card to bottom */
+  }
+
+  /* Image Viewer specific mobile fixes */
+  .lightbox-content {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+  }
+
+  .lightbox-img {
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    object-fit: contain;
+  }
+
+  .lightbox-close {
+    position: fixed !important;
+    top: 15px !important;
+    right: 15px !important;
+    z-index: 1010;
+    width: 40px !important;
+    height: 40px !important;
+    background: rgba(0,0,0,0.5) !important;
+  }
+
+  .lightbox-nav {
+    background: rgba(0,0,0,0.5) !important;
   }
 
   /* Ensure inputs have massive touch targets */
