@@ -417,6 +417,18 @@ export async function initDB() {
     console.error('Error seeding default plans:', plansSeedError);
   }
 
+  // Strip emojis from existing plan names (Migration)
+  try {
+    await db.run("UPDATE plans SET name = REPLACE(name, '⭐ ', '')");
+    await db.run("UPDATE plans SET name = REPLACE(name, '🚀 ', '')");
+    // Also remove any stray emojis without spaces just in case
+    await db.run("UPDATE plans SET name = REPLACE(name, '⭐', '')");
+    await db.run("UPDATE plans SET name = REPLACE(name, '🚀', '')");
+    console.log('Cleaned emojis from plans table.');
+  } catch (cleanErr) {
+    console.error('Error cleaning emojis from plans:', cleanErr);
+  }
+
   return db;
 }
 
