@@ -564,10 +564,10 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
 
       {/* CREATE EVENT MODAL */}
       {showCreateModal && (
-        <div className="lightbox-modal animate-fade-in" onClick={() => setShowCreateModal(false)}>
-          <div className="glass-card" style={{ width: '100%', maxWidth: '500px', background: '#0e0b1e', padding: '2rem', borderRadius: '24px' }} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ marginBottom: '2rem', fontSize: '1.75rem', textAlign: 'center' }}>Créer un Événement</h2>
-            <form onSubmit={handleCreateEvent} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="lightbox-modal animate-fade-in" style={{ background: 'rgba(255, 255, 255, 0.6)', backdropFilter: 'blur(8px)' }} onClick={() => setShowCreateModal(false)}>
+          <div className="glass-card" style={{ width: '100%', maxWidth: '450px', background: 'var(--glass-bg)', padding: '1.5rem', borderRadius: '16px' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginBottom: '1.5rem', fontSize: '1.4rem', textAlign: 'center', color: 'var(--text-main)' }}>Créer un Événement</h2>
+            <form onSubmit={handleCreateEvent} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div className="form-group">
                 <label style={{ fontSize: '0.9rem', marginBottom: '0.5rem', display: 'block', color: 'var(--text-muted)' }}>Nom de l'événement</label>
                 <input 
@@ -577,7 +577,6 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
                   required
-                  style={{ padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 />
               </div>
 
@@ -587,7 +586,6 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   className="form-control"
                   value={eventType}
                   onChange={(e) => setEventType(e.target.value)}
-                  style={{ background: '#1c1735', padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 >
                   <option value="Mariage">Mariage</option>
                   <option value="Anniversaire">Anniversaire</option>
@@ -604,7 +602,6 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
                   required
-                  style={{ padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 />
               </div>
 
@@ -616,7 +613,6 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   className="form-control"
                   value={addonPlan}
                   onChange={(e) => setAddonPlan(e.target.value)}
-                  style={{ background: '#1c1735', padding: '1rem', fontSize: '1.1rem', borderRadius: '12px' }}
                 >
                   <option value="">Aucun (Utiliser mon quota actuel)</option>
                   <option value="event_s">Coffre-fort Event S (30 GB) - 9.99€</option>
@@ -625,19 +621,19 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                 </select>
               </div>
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.75rem', background: 'rgba(201,162,39,0.05)', border: '1px solid rgba(201,162,39,0.2)', borderRadius: '8px', cursor: 'pointer', color: 'var(--text-main)' }}>
                 <input 
                   type="checkbox" 
                   checked={contributorsByDefault}
                   onChange={(e) => setContributorsByDefault(e.target.checked)}
-                  style={{ width: '24px', height: '24px', cursor: 'pointer' }}
+                  style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--color-primary)' }}
                 />
                 <span style={{ fontSize: '0.95rem' }}>Tout le monde est contributeur par défaut</span>
               </label>
 
               {formError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>{formError}</p>}
 
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
                 <button type="button" className="btn btn-secondary flex-1" onClick={() => setShowCreateModal(false)}>
                   Annuler
                 </button>
@@ -652,8 +648,8 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
 
       {/* JOIN EVENT MODAL */}
       {showJoinModal && (
-        <div className="lightbox-modal animate-fade-in" onClick={() => setShowJoinModal(false)}>
-          <div className="glass-card" style={{ maxWidth: '400px', width: '90%', background: '#0e0b1e' }} onClick={(e) => e.stopPropagation()}>
+        <div className="lightbox-modal animate-fade-in" style={{ background: 'rgba(255, 255, 255, 0.6)', backdropFilter: 'blur(8px)' }} onClick={() => setShowJoinModal(false)}>
+          <div className="glass-card" style={{ maxWidth: '380px', width: '90%', background: 'var(--glass-bg)', padding: '1.5rem', borderRadius: '16px' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginBottom: '1rem' }}>Rejoindre un Événement</h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
               Saisissez le code d'accès à 6 caractères généré par l'organisateur.
@@ -669,14 +665,14 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                   value={eventCodeInput}
                   onChange={(e) => setEventCodeInput(e.target.value)}
                   maxLength={6}
-                  style={{ textTransform: 'uppercase', textAlign: 'center', fontSize: '1.5rem', letterSpacing: '0.2em' }}
+                  style={{ textTransform: 'uppercase', textAlign: 'center', fontSize: '1.2rem', letterSpacing: '0.15em', padding: '0.8rem' }}
                   required
                 />
               </div>
 
               {formError && <p style={{ color: 'var(--color-danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>{formError}</p>}
 
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
                 <button type="button" className="btn btn-secondary flex-1" onClick={() => setShowJoinModal(false)}>
                   Annuler
                 </button>
@@ -691,8 +687,8 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
 
       {/* GLOBAL PROFILE MODAL */}
       {showProfileModal && (
-        <div className="lightbox-modal animate-fade-in" onClick={() => setShowProfileModal(false)}>
-          <div className="glass-card" style={{ maxWidth: '500px', width: '95%', background: '#0e0b1e', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <div className="lightbox-modal animate-fade-in" style={{ background: 'rgba(255, 255, 255, 0.6)', backdropFilter: 'blur(8px)' }} onClick={() => setShowProfileModal(false)}>
+          <div className="glass-card" style={{ maxWidth: '450px', width: '95%', background: 'var(--glass-bg)', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', borderRadius: '16px' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <User className="text-secondary" /> Mon Profil Face ID Global
             </h2>
