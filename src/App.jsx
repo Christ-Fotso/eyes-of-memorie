@@ -481,19 +481,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => window.location.href = '/sign-in'} 
-                className="btn btn-secondary" 
-                style={{ 
-                  background: 'var(--color-primary)', 
-                  color: 'white', 
-                  padding: '0', 
-                  width: '40px', 
-                  height: '40px', 
-                  borderRadius: '50%', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
+                className="profile-login-btn" 
                 title="Se connecter"
               >
                 <User size={18} />

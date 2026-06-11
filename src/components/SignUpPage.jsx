@@ -105,7 +105,7 @@ export default function SignUpPage() {
         <div className="orb orb-1"></div>
         <div className="orb orb-2"></div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', minHeight: 'calc(100vh - 80px)', flexDirection: 'column', gap: '2rem', padding: '2rem', paddingTop: '2rem', zIndex: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', minHeight: 'calc(100vh - 80px)', flexDirection: 'column', gap: '2rem', padding: '2rem', paddingTop: '1rem', zIndex: 10 }}>
         
 
         <div className="custom-auth-card" style={{

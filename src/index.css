@@ -3013,3 +3013,26 @@ h1, h2, h3, h4, h5, h6 {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+.profile-login-btn {
+  background: var(--color-primary);
+  color: white;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+@media (max-width: 768px) {
+  .profile-login-btn {
+    width: 28px;
+    height: 28px;
+  }
+}
