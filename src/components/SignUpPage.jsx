@@ -159,9 +159,9 @@ export default function SignUpPage() {
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1.5rem' }}>
-                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.1)' }}></div>
+                <div style={{ flex: 1, height: '1px', background: 'rgba(0, 0, 0, 0.1)' }}></div>
                 <span style={{ padding: '0 1rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>ou</span>
-                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.1)' }}></div>
+                <div style={{ flex: 1, height: '1px', background: 'rgba(0, 0, 0, 0.1)' }}></div>
               </div>
 
               <form onSubmit={handleSignUp} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -177,10 +177,10 @@ export default function SignUpPage() {
                       style={{
                         width: '100%',
                         padding: '0.875rem 1rem 0.875rem 2.75rem',
-                        background: 'rgba(0, 0, 0, 0.2)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        background: 'rgba(0, 0, 0, 0.04)',
+                        border: '1px solid rgba(0, 0, 0, 0.1)',
                         borderRadius: '12px',
-                        color: 'white',
+                        color: 'var(--text-main)',
                         fontSize: '0.95rem',
                         outline: 'none',
                         transition: 'all 0.2s'
@@ -201,10 +201,10 @@ export default function SignUpPage() {
                       style={{
                         width: '100%',
                         padding: '0.875rem 3rem 0.875rem 2.75rem',
-                        background: 'rgba(0, 0, 0, 0.2)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        background: 'rgba(0, 0, 0, 0.04)',
+                        border: '1px solid rgba(0, 0, 0, 0.1)',
                         borderRadius: '12px',
-                        color: 'white',
+                        color: 'var(--text-main)',
                         fontSize: '0.95rem',
                         outline: 'none',
                         transition: 'all 0.2s'
@@ -289,10 +289,10 @@ export default function SignUpPage() {
                     style={{
                       width: '100%',
                       padding: '1rem',
-                      background: 'rgba(0, 0, 0, 0.2)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      background: 'rgba(0, 0, 0, 0.04)',
+                      border: '1px solid rgba(0, 0, 0, 0.1)',
                       borderRadius: '12px',
-                      color: 'white',
+                      color: 'var(--text-main)',
                       fontSize: '1rem',
                       textAlign: 'center',
                       letterSpacing: '0.2em',
