@@ -481,7 +481,7 @@ export default function App() {
               </button>
               <button 
                 onClick={() => window.location.href = '/sign-in'} 
-                className="btn btn-secondary nav-btn" 
+                className="btn btn-secondary" 
                 style={{ 
                   background: 'var(--color-primary)', 
                   color: 'white', 
