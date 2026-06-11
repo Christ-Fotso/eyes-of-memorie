@@ -109,14 +109,9 @@ export default function SignUpPage() {
         
 
         <div className="custom-auth-card" style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.05)',
-          borderRadius: '24px',
-          padding: '2.5rem',
           width: '100%',
           maxWidth: '420px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+          padding: '1rem'
         }}>
           {!pendingVerification ? (
             <>
@@ -178,7 +173,6 @@ export default function SignUpPage() {
                       type="email" 
                       value={emailAddress}
                       onChange={(e) => setEmailAddress(e.target.value)}
-                      placeholder="nom@exemple.com"
                       required
                       style={{
                         width: '100%',
@@ -203,7 +197,6 @@ export default function SignUpPage() {
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
                       required
                       style={{
                         width: '100%',
@@ -292,7 +285,6 @@ export default function SignUpPage() {
                     type="text" 
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    placeholder="Entrez le code à 6 chiffres"
                     required
                     style={{
                       width: '100%',

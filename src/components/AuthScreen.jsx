@@ -284,7 +284,6 @@ export default function AuthScreen({ onLoginSuccess, onBack, inviteCode, onCance
                   type="text" 
                   id="auth-username"
                   className="form-control"
-                  placeholder="Ex: thomas99"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required 
@@ -300,7 +299,6 @@ export default function AuthScreen({ onLoginSuccess, onBack, inviteCode, onCance
                     type="email" 
                     id="auth-email"
                     className="form-control"
-                    placeholder="Ex: thomas@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -315,7 +313,6 @@ export default function AuthScreen({ onLoginSuccess, onBack, inviteCode, onCance
                   type="password" 
                   id="auth-password"
                   className="form-control"
-                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required 
@@ -419,7 +416,6 @@ export default function AuthScreen({ onLoginSuccess, onBack, inviteCode, onCance
                   <input 
                     type="text" 
                     className="form-control"
-                    placeholder="Code de l'événement"
                     value={guestEventCode}
                     onChange={(e) => setGuestEventCode(e.target.value)}
                     style={{ textAlign: 'center', textTransform: 'uppercase', flex: 1 }}

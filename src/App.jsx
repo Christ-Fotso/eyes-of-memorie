@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Search, Settings, Users, User, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard, Diamond } from 'lucide-react';
+import { Camera, Search, Settings, Users, User, Sparkles, Home, LogOut, ArrowLeft, Heart, Gift, GlassWater, Landmark, Menu, Info, FileText, Shield, Share2, X, Copy, Check, Link, CreditCard, Diamond, Crown } from 'lucide-react';
 import { ClerkProvider, useUser, useAuth, AuthenticateWithRedirectCallback, UserButton } from '@clerk/clerk-react';
 import { loadModels } from './utils/faceApi';
 import AuthScreen from './components/AuthScreen';
@@ -454,7 +454,7 @@ export default function App() {
                     className="btn-upgrade nav-upgrade-btn"
                     onClick={() => window.location.href = '/premium'}
                   >
-                    <Diamond size={16} style={{ marginRight: '8px' }} /> <span>Passer Premium</span>
+                    <Crown size={16} style={{ marginRight: '8px' }} /> <span>Passer Premium</span>
                   </button>
                   <UserButton 
                     appearance={{
@@ -479,9 +479,24 @@ export default function App() {
               <button className={`nav-btn ${window.location.pathname === '/terms' ? 'active' : ''}`} onClick={() => window.location.href = '/terms'}>
                 <FileText size={16} /> <span>Conditions</span>
               </button>
-              <button onClick={() => window.location.href = '/sign-in'} className="btn btn-secondary nav-btn" style={{ background: 'var(--color-primary)', color: 'white', fontWeight: 600, padding: '0.45rem 1rem' }}>
-                <User size={14} />
-                <span>Se connecter</span>
+              <button 
+                onClick={() => window.location.href = '/sign-in'} 
+                className="btn btn-secondary nav-btn" 
+                style={{ 
+                  background: 'var(--color-primary)', 
+                  color: 'white', 
+                  padding: '0', 
+                  width: '40px', 
+                  height: '40px', 
+                  borderRadius: '50%', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+                title="Se connecter"
+              >
+                <User size={18} />
               </button>
             </>
           )}
@@ -497,9 +512,9 @@ export default function App() {
         ) : window.location.pathname === '/terms' ? (
           <TermsOfService onBack={() => window.location.href = '/'} />
         ) : window.location.pathname === '/sign-in' ? (
-          <SignInPage />
+          (currentUser && !currentUser.isAnonymous) ? <Redirect to="/" /> : <SignInPage />
         ) : window.location.pathname === '/sign-up' ? (
-          <SignUpPage />
+          (currentUser && !currentUser.isAnonymous) ? <Redirect to="/" /> : <SignUpPage />
         ) : window.location.pathname === '/sso-callback' ? (
           <AuthenticateWithRedirectCallback signInForceRedirectUrl="/" signUpForceRedirectUrl="/" />
         ) : window.location.pathname === '/subscription' ? (
