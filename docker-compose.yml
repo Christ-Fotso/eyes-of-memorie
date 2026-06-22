@@ -1,18 +1,13 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        - VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY}
     image: christfotso/eyes-of-memorie:latest
-    container_name: eyes-of-memorie-local
+    container_name: eyes-of-memorie
     ports:
       - "5000:5000"
     environment:
       - PORT=5000
       - NODE_ENV=production
     volumes:
-      - ./server/database.db:/app/server/database.db
-      - ./server/uploads:/app/server/uploads
+      - /var/lib/eyes-of-memorie/database.db:/app/server/database.db
+      - /var/lib/eyes-of-memorie/uploads:/app/server/uploads
     restart: unless-stopped
