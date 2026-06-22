@@ -42,17 +42,7 @@
     <title>Eyes of Memorie - Galerie Faciale Collaborative</title>
   </head>
   <body>
-    <!-- Emergency fix: unregister all service workers and clear all caches -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function(registrations) {
-          registrations.forEach(function(r) { r.unregister(); });
-        });
-        caches.keys().then(function(keys) {
-          keys.forEach(function(k) { caches.delete(k); });
-        });
-      }
-    </script>
+
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
