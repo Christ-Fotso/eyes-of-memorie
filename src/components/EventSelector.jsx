@@ -444,12 +444,14 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: '34px', textAlign: 'right' }}>
               {quotaData.percentUsed}%
             </span>
-            <button
-              className="btn-upgrade"
-              onClick={() => window.location.href = '/premium'}
-            >
-              {quotaData.plan === 'free' ? 'Passer Premium' : quotaData.plan === 'starter' ? 'Passer Pro' : 'Upgrader'}
-            </button>
+            {quotaData.plan === 'free' && (
+              <button
+                className="btn-upgrade"
+                onClick={() => window.location.href = '/premium'}
+              >
+                Passer Premium
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -843,7 +845,7 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
                 </button>
               </div>
 
-              {!currentUser.isAnonymous && (
+              {!currentUser.isAnonymous && (!currentUser.plan || currentUser.plan === 'free') && (
                 <div style={{ borderTop: '1px solid var(--glass-border)', marginTop: '1.5rem', paddingTop: '1.25rem', textAlign: 'center' }}>
                   <button
                     type="button"

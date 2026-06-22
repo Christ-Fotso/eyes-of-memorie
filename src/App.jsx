@@ -458,12 +458,14 @@ export default function App() {
                 </button>
               ) : (
                 <>
-                  <button
-                    className="btn-upgrade nav-upgrade-btn"
-                    onClick={() => window.location.href = '/premium'}
-                  >
-                    <Crown size={16} style={{ marginRight: '8px' }} /> <span>Passer Premium</span>
-                  </button>
+                  {(!currentUser.plan || currentUser.plan === 'free') && (
+                    <button
+                      className="btn-upgrade nav-upgrade-btn"
+                      onClick={() => window.location.href = '/premium'}
+                    >
+                      <Crown size={16} style={{ marginRight: '8px' }} /> <span>Passer Premium</span>
+                    </button>
+                  )}
                   <UserButton 
                     appearance={{
                       elements: {

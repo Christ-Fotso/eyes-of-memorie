@@ -376,13 +376,15 @@ export default function OrganizerPortal({ event, currentUser, onUpdateEvent }) {
                 <span style={{ fontSize: '0.8rem', fontWeight: 700, minWidth: '40px', textAlign: 'right' }}>
                   {eventQuota.percentUsed}%
                 </span>
-                <button
-                  className="btn-upgrade"
-                  onClick={() => window.location.href = '/premium'}
-                  style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
-                >
-                  Passer Premium
-                </button>
+                {(!eventQuota.plan || eventQuota.plan === 'free') && (
+                  <button
+                    className="btn-upgrade"
+                    onClick={() => window.location.href = '/premium'}
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
+                  >
+                    Passer Premium
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -35,14 +35,30 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
     loadPlans();
   }, []);
 
-  const subscriptionPlans = plans.filter(p => p.type === 'subscription').map(p => ({
-    ...p,
-    price: p.id === 'free' ? '0€' : (billingCycle === 'yearly' ? `${p.price_yearly}€` : `${p.price_monthly}€`),
-    period: p.id === 'free' ? '' : (billingCycle === 'yearly' ? '/ an' : '/ mois'),
-    color: p.id === 'free' ? 'var(--text-muted)' : p.id === 'starter' ? '#c9a227' : '#7c3aed',
-    badge: p.id === 'free' ? 'Plan Actuel' : p.id === 'starter' ? 'Populaire' : 'Professionnel',
-    quota: `${p.quota_gb} GB`
-  }));
+  const getPlanWeight = (planId) => {
+    if (planId === 'free') return 0;
+    if (planId === 'starter') return 1;
+    if (planId === 'pro') return 2;
+    return -1;
+  };
+
+  const currentPlanId = currentUser?.plan || 'free';
+  const currentPlanWeight = getPlanWeight(currentPlanId);
+
+  const subscriptionPlans = plans.filter(p => p.type === 'subscription').map(p => {
+    const isCurrent = p.id === currentPlanId;
+    let badgeText = isCurrent ? 'Plan Actuel' : p.id === 'starter' ? 'Populaire' : p.id === 'pro' ? 'Professionnel' : null;
+    
+    return {
+      ...p,
+      price: p.id === 'free' ? '0€' : (billingCycle === 'yearly' ? `${p.price_yearly}€` : `${p.price_monthly}€`),
+      period: p.id === 'free' ? '' : (billingCycle === 'yearly' ? '/ an' : '/ mois'),
+      color: p.id === 'free' ? 'var(--text-muted)' : p.id === 'starter' ? '#c9a227' : '#7c3aed',
+      badge: badgeText,
+      quota: `${p.quota_gb} GB`,
+      weight: getPlanWeight(p.id)
+    };
+  });
 
   const eventPlans = plans.filter(p => p.type === 'event').map(p => ({
     ...p,
@@ -50,7 +66,8 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
     period: `/ ${p.period}`,
     color: p.id === 'event_s' ? '#06b6d4' : p.id === 'event_m' ? '#3b82f6' : '#ec4899',
     badge: p.id === 'event_m' ? 'Recommandé' : null,
-    quota: `${p.quota_gb} GB`
+    quota: `${p.quota_gb} GB`,
+    weight: -1
   }));
 
   const handleSelectPlan = (plan) => {
@@ -272,17 +289,17 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
 
                   <button
                     className="btn w-full"
-                    disabled={plan.id === 'free' || isCurrent}
+                    disabled={isCurrent || (plan.id === 'free' && activeEvent?.plan)}
                     onClick={() => handleSelectPlan(plan)}
                     style={{
-                      background: plan.id === 'free' ? 'transparent' : isCurrent ? 'rgba(16, 185, 129, 0.15)' : `linear-gradient(135deg, ${plan.color}, var(--color-primary))`,
-                      color: plan.id === 'free' ? 'var(--text-muted)' : isCurrent ? '#10b981' : '#fff',
+                      background: isCurrent ? 'rgba(16, 185, 129, 0.15)' : (plan.weight > currentPlanWeight ? `linear-gradient(135deg, ${plan.color}, var(--color-primary))` : 'transparent'),
+                      color: isCurrent ? '#10b981' : (plan.weight > currentPlanWeight ? '#fff' : 'var(--text-muted)'),
                       fontWeight: 700,
-                      border: plan.id === 'free' || isCurrent ? '1.5px solid var(--glass-border)' : 'none',
-                      cursor: plan.id === 'free' || isCurrent ? 'default' : 'pointer'
+                      border: isCurrent || plan.weight <= currentPlanWeight ? '1.5px solid var(--glass-border)' : 'none',
+                      cursor: isCurrent || (plan.id === 'free' && activeEvent?.plan) ? 'default' : 'pointer'
                     }}
                   >
-                    {isCurrent ? 'Plan Actif' : plan.id === 'free' ? 'Formule de base' : 'Choisir ce plan'}
+                    {isCurrent ? 'Plan Actif' : (plan.weight > currentPlanWeight ? 'Passer Premium' : 'Dégrader')}
                   </button>
                 </div>
               );
