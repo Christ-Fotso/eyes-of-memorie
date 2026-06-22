@@ -9,7 +9,7 @@ env:
   IMAGE_NAME: eyes-of-memorie
 
 jobs:
-  test:
+  build-and-push:
     runs-on: ubuntu-latest
 
     steps:
@@ -30,16 +30,6 @@ jobs:
 
       - name: Verify frontend build
         run: npm run build
-        env:
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
-
-  build-and-push:
-    runs-on: ubuntu-latest
-    needs: test
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
@@ -64,8 +54,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            VITE_CLERK_PUBLISHABLE_KEY=${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
 
   deploy:
     runs-on: ubuntu-latest
@@ -80,17 +68,25 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
           script: |
+            # Create persistent storage directories on host if they do not exist
+            sudo mkdir -p /var/lib/eyes-of-memorie/uploads
+            sudo touch /var/lib/eyes-of-memorie/database.db
+            
             # Login to Docker Hub
             echo "${{ secrets.DOCKER_HUB_TOKEN }}" | docker login -u "${{ env.DOCKER_USER }}" --password-stdin
-
-            # Go to deployment directory (docker-compose.yml is managed on the VPS, never overwritten)
-            cd ~/eyes-of-memorie
-
-            # Pull the latest image from Docker Hub
-            docker compose pull
-
-            # Restart with new image (zero downtime)
-            PORT=5001 docker compose up -d --remove-orphans
-
-            # Show running containers to confirm
-            docker ps | grep eyes-of-memorie
+            
+            # Pull the latest image
+            docker pull ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
+            
+            # Stop and remove the old container
+            docker stop eyes-of-memorie || true
+            docker rm eyes-of-memorie || true
+            
+            # Run the new container with volume mounts for persistence
+            docker run -d \
+              --name eyes-of-memorie \
+              --restart unless-stopped \
+              -p 5000:5000 \
+              -v /var/lib/eyes-of-memorie/database.db:/app/server/database.db \
+              -v /var/lib/eyes-of-memorie/uploads:/app/server/uploads \
+              ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}:latest
