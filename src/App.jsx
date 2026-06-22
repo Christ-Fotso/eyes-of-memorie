@@ -28,6 +28,13 @@ const Redirect = ({ to }) => {
   return null;
 };
 
+// Auto-reload when a new Service Worker takes control (fixes stale cache for all users)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    window.location.reload();
+  });
+}
+
 export default function App() {
   const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
   const { signOut } = useAuth();
