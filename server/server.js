@@ -24,6 +24,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust the reverse proxy (Nginx) — required for express-rate-limit behind a proxy
+app.set('trust proxy', 1);
+
 // Security Middleware: Set HTTP headers to protect against common web vulnerabilities (XSS, clickjacking, etc.)
 app.use(helmet({
   crossOriginResourcePolicy: false, // Permettre le chargement des images cross-origin si nécessaire
