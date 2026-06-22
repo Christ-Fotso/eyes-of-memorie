@@ -8,7 +8,15 @@ import { existsSync } from 'fs';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { initDB, getDB, hashPassword, verifyPassword } from './db.js';
-import ffmpeg from 'fluent-ffmpeg';
+
+// Optional import — server starts even if fluent-ffmpeg is not installed
+let ffmpeg = null;
+try {
+  const ffmpegModule = await import('fluent-ffmpeg');
+  ffmpeg = ffmpegModule.default;
+} catch (_) {
+  console.warn('[WARN] fluent-ffmpeg not available — video compression disabled.');
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -847,7 +855,7 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
     let filePath = `/uploads/events/${req.file.filename}`;
 
     // --- Compression Logic ---
-    if (compress === 'true' && req.file.mimetype.startsWith('video/')) {
+    if (compress === 'true' && ffmpeg && req.file.mimetype.startsWith('video/')) {
       const compressedFilename = 'comp_' + req.file.filename + '.mp4';
       const compressedPathFull = path.join(EVENTS_DIR, compressedFilename);
       
