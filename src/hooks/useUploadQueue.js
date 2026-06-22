@@ -37,6 +37,7 @@ export function useUploadQueue({
   const pausedRef   = useRef(false);
   const runningRef  = useRef(false);
   const activeRef   = useRef(0);
+  const compressRef = useRef(false);
 
   const isPremium = userPlan !== 'free';
   const maxConcurrent = isPremium ? 3 : MAX_CONCURRENT;
@@ -103,26 +104,34 @@ export function useUploadQueue({
       }
 
       try {
-        // 1. Charger l'image
-        const img = new Image();
-        img.src = item.thumbnail;
-        await new Promise((resolve, reject) => {
-          img.onload  = resolve;
-          img.onerror = reject;
-        });
+        let detectedFaces = [];
+        
+        // Only attempt face detection for images, not videos
+        if (item.file.type.startsWith('image/')) {
+          // 1. Charger l'image
+          const img = new Image();
+          img.src = item.thumbnail;
+          await new Promise((resolve, reject) => {
+            img.onload  = resolve;
+            img.onerror = reject;
+          });
 
-        // 2. Original Quality (No resizing for any plan)
-        updateItem(item.id, { status: 'detecting' });
-        const canvas = (() => {
-          const c = document.createElement('canvas');
-          c.width  = img.naturalWidth;
-          c.height = img.naturalHeight;
-          c.getContext('2d').drawImage(img, 0, 0);
-          return c;
-        })();
+          // 2. Original Quality (No resizing for any plan)
+          updateItem(item.id, { status: 'detecting' });
+          const canvas = (() => {
+            const c = document.createElement('canvas');
+            c.width  = img.naturalWidth;
+            c.height = img.naturalHeight;
+            c.getContext('2d').drawImage(img, 0, 0);
+            return c;
+          })();
 
-        // 3. Détection faciale
-        const detectedFaces = await detectAllFacesDescriptors(canvas);
+          // 3. Détection faciale
+          detectedFaces = await detectAllFacesDescriptors(canvas);
+        } else {
+          // It's a video, skip face detection
+          updateItem(item.id, { status: 'uploading' });
+        }
 
         // 4. Upload
         updateItem(item.id, { status: 'uploading' });
@@ -132,6 +141,9 @@ export function useUploadQueue({
         formData.append('uploaderId',   uploaderId);
         formData.append('uploaderName', uploaderName);
         formData.append('faces',        JSON.stringify(detectedFaces));
+        if (compressRef.current) {
+          formData.append('compress',   'true');
+        }
 
         const res = await fetch('/api/upload-event-photo', {
           method: 'POST',
@@ -183,7 +195,11 @@ export function useUploadQueue({
   }, [eventId, uploaderId, uploaderName, isPremium, updateItem, onPhotoUploaded]);
 
   // ── Démarrer / reprendre la queue ─────────────────────────
-  const start = useCallback(async () => {
+  const start = useCallback(async (options = {}) => {
+    if (options.compress !== undefined) {
+      compressRef.current = options.compress;
+    }
+
     if (runningRef.current) {
       // Déjà en cours → juste reprendre
       pausedRef.current = false;

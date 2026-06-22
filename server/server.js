@@ -8,6 +8,7 @@ import { existsSync } from 'fs';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { initDB, getDB, hashPassword, verifyPassword } from './db.js';
+import ffmpeg from 'fluent-ffmpeg';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -96,20 +97,23 @@ const storage = multer.diskStorage({
   }
 });
 
-// File filter to strictly allow only images (prevent RCE/malicious uploads)
+// File filter to strictly allow only images and videos
 const fileFilter = (req, file, cb) => {
-  const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
+  const allowedMimeTypes = [
+    'image/jpeg', 'image/png', 'image/webp', 'image/heic', 
+    'video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'
+  ];
   if (allowedMimeTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Type de fichier non autorisé. Seules les images (JPG, PNG, WEBP) sont acceptées.'), false);
+    cb(new Error('Type de fichier non autorisé. Seules les images (JPG, PNG, WEBP) et les vidéos (MP4, MOV, WEBM) sont acceptées.'), false);
   }
 };
 
 const upload = multer({ 
   storage,
   fileFilter,
-  limits: { fileSize: 20 * 1024 * 1024 } // Limit to 20MB per photo
+  limits: { fileSize: 200 * 1024 * 1024 } // Limit to 200MB per file
 });
 
 /**
@@ -828,7 +832,7 @@ app.get('/api/download-photo', async (req, res) => {
 
 // 9. Upload de Photo d'événement
 app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => {
-  const { eventId, uploaderId, uploaderName, faces } = req.body;
+  const { eventId, uploaderId, uploaderName, faces, compress } = req.body;
 
   if (!req.file || !eventId) {
     // Cleanup file if already saved by multer
@@ -838,7 +842,36 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
 
   try {
     const db = getDB();
-    const fileSizeBytes = req.file.size;
+    let fileSizeBytes = req.file.size;
+    let filename = req.file.filename;
+    let filePath = `/uploads/events/${req.file.filename}`;
+
+    // --- Compression Logic ---
+    if (compress === 'true' && req.file.mimetype.startsWith('video/')) {
+      const compressedFilename = 'comp_' + req.file.filename + '.mp4';
+      const compressedPathFull = path.join(EVENTS_DIR, compressedFilename);
+      
+      try {
+        await new Promise((resolve, reject) => {
+          ffmpeg(req.file.path)
+            .videoCodec('libx264')
+            .outputOptions(['-crf 28', '-preset fast'])
+            .save(compressedPathFull)
+            .on('end', () => resolve())
+            .on('error', (err) => reject(err));
+        });
+        
+        // Delete original and use compressed
+        await fs.unlink(req.file.path).catch(() => {});
+        filename = compressedFilename;
+        filePath = `/uploads/events/${compressedFilename}`;
+        const stats = await fs.stat(compressedPathFull);
+        fileSizeBytes = stats.size;
+      } catch (err) {
+        console.error('Video compression failed, using original file:', err);
+        // Fallback to original file
+      }
+    }
 
     // ── Quota check ────────────────────────────────────────────
     const event = await db.get('SELECT storageUsedBytes, storageQuotaBytes, plan FROM events WHERE id = ?', eventId);
@@ -846,7 +879,11 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
       const used  = event.storageUsedBytes  || 0;
       const quota = event.storageQuotaBytes || 10737418240; // 10 GB default
       if (used + fileSizeBytes > quota) {
-        await fs.unlink(req.file.path).catch(() => {});
+        if (filePath.startsWith('/uploads/events/')) {
+          await fs.unlink(path.join(EVENTS_DIR, filename)).catch(() => {});
+        } else {
+          await fs.unlink(req.file.path).catch(() => {});
+        }
         return res.status(413).json({
           error: `Quota de stockage dépassé. Utilisé : ${(used/1e9).toFixed(1)} GB / ${(quota/1e9).toFixed(0)} GB. Passez à un plan premium.`,
           quotaExceeded: true,
@@ -858,8 +895,6 @@ app.post('/api/upload-event-photo', upload.single('image'), async (req, res) => 
 
     const parsedFaces = faces ? JSON.parse(faces) : [];
     const photoId     = 'photo_' + Date.now() + '_' + Math.round(Math.random() * 1000);
-    const filename    = req.file.filename;
-    const filePath    = `/uploads/events/${req.file.filename}`;
     const uploadedBy  = uploaderId || 'admin';
     const nameUploader = uploaderName || 'Organisateur';
     const uploadedAt  = new Date().toISOString();

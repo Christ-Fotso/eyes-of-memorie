@@ -326,6 +326,9 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
                 />
                 <CreditCard size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               </div>
+              <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.5rem', marginBottom: 0 }}>
+                💡 Mode test : Entrez n'importe quel numéro à 16 chiffres (ex: 4242 4242 4242 4242) pour simuler un paiement.
+              </p>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
