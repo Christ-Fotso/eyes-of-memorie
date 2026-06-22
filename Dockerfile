@@ -27,11 +27,12 @@ WORKDIR /app
 # Copy package.json and lock
 COPY package*.json ./
 
-# Install build tools, install production dependencies, rebuild sqlite3 from source, and clean up
+# Install build tools, ffmpeg for video compression, install production dependencies, rebuild sqlite3 from source, and clean up
 RUN apt-get update && apt-get install -y \
     python3 \
     make \
     g++ \
+    ffmpeg \
     && npm ci --only=production \
     && npm rebuild sqlite3 --build-from-source \
     && apt-get purge -y --auto-remove python3 make g++ \
