@@ -90,7 +90,7 @@ jobs:
             docker compose pull
 
             # Restart with new image (zero downtime)
-            docker compose up -d --remove-orphans
+            PORT=5001 docker compose up -d --remove-orphans
 
             # Show running containers to confirm
             docker ps | grep eyes-of-memorie
