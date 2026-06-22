@@ -44,5 +44,30 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+
+    <!-- Auto-update: checks server version every 30s, reloads if new deployment detected -->
+    <script>
+      (function () {
+        var currentVersion = null;
+        function checkVersion() {
+          fetch('/api/version', { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              if (currentVersion === null) {
+                currentVersion = data.v;
+              } else if (currentVersion !== data.v) {
+                // New deployment detected — reload to get fresh version
+                window.location.reload(true);
+              }
+            })
+            .catch(function () {}); // Silently ignore network errors
+        }
+        // Start checking after 5s, then every 30s
+        setTimeout(function () {
+          checkVersion();
+          setInterval(checkVersion, 30000);
+        }, 5000);
+      })();
+    </script>
   </body>
 </html>

@@ -71,6 +71,13 @@ await ensureDirectories();
 // Serve uploads statically
 app.use('/uploads', express.static(UPLOADS_DIR));
 
+// Version endpoint — never cached, used by client to detect new deployments
+const BUILD_TIME = Date.now().toString();
+app.get('/api/version', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.json({ v: BUILD_TIME });
+});
+
 // Initialize Database
 await initDB();
 setTimeout(() => {
