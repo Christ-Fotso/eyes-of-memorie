@@ -1895,5 +1895,5 @@ if (existsSync(DIST_DIR)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`Server is running on port ${PORT} (from environment: PORT=${process.env.PORT || 'not set, using default 5000'})`);
 });
