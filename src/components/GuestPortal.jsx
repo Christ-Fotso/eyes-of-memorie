@@ -43,7 +43,8 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
   const [promoError, setPromoError] = useState('');
   const [promoSuccess, setPromoSuccess] = useState(false);
 
-  // Upload states for contributor using useUploadQueue hook
+  // Compression & Upload states
+  const [showCompressDialog, setShowCompressDialog] = useState(false);
   const [fileErrors, setFileErrors] = useState([]);
   const {
     queue: uploadQueue,
@@ -830,10 +831,41 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
                     id="contributor-bulk-input"
                     className="file-input" 
                     multiple 
-                    accept="image/*"
+                    accept="image/*,video/*"
                     onChange={handleBulkFileSelect}
                   />
                 </div>
+
+                {showCompressDialog && (
+                  <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div className="glass-card max-w-sm w-full p-4 mx-4 animate-fade-in" style={{ background: 'var(--bg-main)' }}>
+                      <h4 style={{ marginBottom: '1rem', textAlign: 'center' }}>Voulez-vous compresser les images et vidéos ?</h4>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem', textAlign: 'center' }}>
+                        La compression permet un envoi plus rapide et économise votre espace de stockage, sans perte visible de qualité.
+                      </p>
+                      <div style={{ display: 'flex', gap: '0.75rem' }}>
+                        <button 
+                          className="btn btn-secondary w-full"
+                          onClick={() => {
+                            setShowCompressDialog(false);
+                            startQueue({ compress: false });
+                          }}
+                        >
+                          Non
+                        </button>
+                        <button 
+                          className="btn btn-cyan w-full"
+                          onClick={() => {
+                            setShowCompressDialog(false);
+                            startQueue({ compress: true });
+                          }}
+                        >
+                          Oui
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* File size errors */}
                 {fileErrors.length > 0 && (
@@ -922,7 +954,7 @@ export default function GuestPortal({ currentUser, event, onLogout }) {
                       {!isUploading ? (
                         <button 
                           className="btn btn-cyan w-full"
-                          onClick={startQueue}
+                          onClick={() => setShowCompressDialog(true)}
                           disabled={!uploadQueue.some(i => i.status === 'pending')}
                         >
                           Téléverser ({queueStats.pending})

@@ -17,6 +17,7 @@ import NotFound from './components/NotFound';
 import PremiumPlans from './components/PremiumPlans';
 import SubscriptionManager from './components/SubscriptionManager';
 import AdminDashboard from './components/AdminDashboard';
+import InstallPrompt from './components/InstallPrompt';
 import SignInPage from './components/SignInPage';
 import SignUpPage from './components/SignUpPage';
 
