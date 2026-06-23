@@ -211,7 +211,7 @@ export default function App() {
   useEffect(() => {
     async function syncClerkUser() {
       if (isSignedIn && user) {
-        if (!currentUser || currentUser.id !== user.id) {
+        if (!currentUser || currentUser.id !== user.id || currentUser.plan === undefined) {
           try {
             const email = user.primaryEmailAddress?.emailAddress || '';
             const name = user.fullName || '';
@@ -543,6 +543,11 @@ export default function App() {
                     ...prev,
                     plan: newPlan,
                     storageQuotaBytes: quotaBytes
+                  }));
+                } else {
+                  setCurrentUser(prev => ({
+                    ...prev,
+                    plan: newPlan
                   }));
                 }
               }}

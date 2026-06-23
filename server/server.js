@@ -178,7 +178,7 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
         id
       );
       
-      const updatedUser = await db.get('SELECT id, username, email, name, role FROM users WHERE id = ?', id);
+      const updatedUser = await db.get('SELECT id, username, email, name, role, plan FROM users WHERE id = ?', id);
       return res.json({
         success: true,
         user: {
@@ -187,6 +187,7 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
           email: updatedUser.email,
           name: updatedUser.name,
           role: updatedUser.role, // Important: Renvoyer le rôle pour l'Admin
+          plan: updatedUser.plan || 'free',
           isClerk: true
         }
       });
@@ -209,6 +210,7 @@ app.post('/api/auth/clerk-sync', async (req, res) => {
           username: username || `user_${id}`, 
           email: email || '', 
           name: name || '',
+          plan: 'free',
           isClerk: true 
         }
       });
@@ -260,7 +262,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     res.json({
       success: true,
-      user: { id: userId, username: trimmedUsername, email: email || '' }
+      user: { id: userId, username: trimmedUsername, email: email || '', plan: 'free' }
     });
   } catch (error) {
     console.error('Register error:', error);
@@ -292,7 +294,7 @@ app.post('/api/auth/login', async (req, res) => {
       console.log(`[Login Success] Matched user: "${user.username}"`);
       return res.json({
         success: true,
-        user: { id: user.id, username: user.username, email: user.email, role: user.role }
+        user: { id: user.id, username: user.username, email: user.email, role: user.role, plan: user.plan || 'free' }
       });
     }
 
