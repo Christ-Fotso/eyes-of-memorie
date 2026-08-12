@@ -16,6 +16,19 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
   const [plansError, setPlansError] = useState('');
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('success') === 'true') {
+      setCheckoutStep('success');
+      setSelectedPlan({ name: 'votre nouvelle formule', quota: 'mis à jour' });
+      // Remove query params
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (params.get('canceled') === 'true') {
+      setError('Le paiement a été annulé.');
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
     async function loadPlans() {
       try {
         const res = await fetch('/api/plans');
@@ -70,52 +83,37 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
     weight: -1
   }));
 
-  const handleSelectPlan = (plan) => {
+  const handleSelectPlan = async (plan) => {
     if (plan.id === 'free') return; // Cannot purchase free plan
     setSelectedPlan(plan);
-    setCheckoutStep('payment');
-    setError('');
-  };
-
-  const handleCheckout = async (e) => {
-    e.preventDefault();
-    if (!cardNumber || !expiry || !cvc) {
-      setError('Veuillez remplir tous les champs de paiement.');
-      return;
-    }
-
     setCheckoutStep('processing');
     setError('');
 
     try {
-      const isEventPlan = selectedPlan.id.startsWith('event_');
+      const isEventPlan = plan.id.startsWith('event_');
       const payload = {
-        plan: selectedPlan.id,
-        amount: parseFloat(selectedPlan.price),
+        plan: plan.id,
         userId: isEventPlan ? null : currentUser.id,
         eventId: isEventPlan ? activeEvent?.id : null,
         billingCycle: isEventPlan ? null : billingCycle
       };
 
-      const res = await fetch('/api/payments/mock-checkout', {
+      const res = await fetch('/api/payments/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
       const data = await res.json();
-      if (res.ok && data.success) {
-        setCheckoutStep('success');
-        if (onUpgradeSuccess) {
-          onUpgradeSuccess(data.quotaBytes, selectedPlan.id);
-        }
+      if (res.ok && data.success && data.url) {
+        window.location.href = data.url; // Redirection vers Stripe Checkout
       } else {
-        throw new Error(data.error || 'Erreur lors de la validation du paiement.');
+        throw new Error(data.error || 'Erreur lors de la préparation du paiement.');
       }
     } catch (err) {
       console.error(err);
-      setError(err.message || 'Le paiement a échoué. Veuillez réessayer.');
-      setCheckoutStep('payment');
+      setError(err.message || 'Une erreur est survenue. Veuillez réessayer.');
+      setCheckoutStep('plans');
     }
   };
 
@@ -315,90 +313,7 @@ export default function PremiumPlans({ currentUser, activeEvent, onBack, onUpgra
         </>
       )}
 
-      {checkoutStep === 'payment' && selectedPlan && (
-        <div style={{ maxWidth: '440px', margin: '2rem auto 0 auto' }} className="glass-card animate-fade-in">
-          <h4 style={{ textAlign: 'center', marginBottom: '1.5rem', fontSize: '1.15rem' }}>
-            Finalisez votre commande : <span style={{ color: selectedPlan.color }}>{selectedPlan.name}</span> ({selectedPlan.price})
-          </h4>
 
-          {error && (
-            <div className="upload-error-banner" style={{ marginBottom: '1rem' }}>
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleCheckout}>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.4rem' }}>Numéro de carte</label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="4242 4242 4242 4242"
-                  maxLength={19}
-                  value={cardNumber}
-                  onChange={e => setCardNumber(e.target.value.replace(/\s?/g, '').replace(/(\d{4})/g, '$1 ').trim())}
-                  style={{ paddingLeft: '2.5rem' }}
-                  required
-                />
-                <CreditCard size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              </div>
-              <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.5rem', marginBottom: 0 }}>
-                💡 Mode test : Entrez n'importe quel numéro à 16 chiffres (ex: 4242 4242 4242 4242) pour simuler un paiement.
-              </p>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.4rem' }}>Expiration</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="MM/AA"
-                  maxLength={5}
-                  value={expiry}
-                  onChange={e => setExpiry(e.target.value.replace(/(\d{2})(\d{2})/, '$1/$2'))}
-                  required
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.4rem' }}>CVC</label>
-                <input
-                  type="password"
-                  className="form-control"
-                  placeholder="123"
-                  maxLength={3}
-                  value={cvc}
-                  onChange={e => setCvc(e.target.value.replace(/\D/g, ''))}
-                  required
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-                onClick={() => setCheckoutStep('plans')}
-              >
-                Retour
-              </button>
-              <button
-                type="submit"
-                className="btn btn-cyan"
-                style={{ flex: 1, background: `linear-gradient(135deg, ${selectedPlan.color}, var(--color-primary))` }}
-              >
-                Payer {selectedPlan.price}
-              </button>
-            </div>
-          </form>
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '1.5rem' }}>
-            <ShieldCheck size={14} className="text-success" /> Paiement sécurisé SSL par Stripe (Simulation)
-          </div>
-        </div>
-      )}
 
       {checkoutStep === 'processing' && (
         <div style={{ textAlign: 'center', padding: '4rem 1rem' }} className="glass-card animate-fade-in">

@@ -8,7 +8,11 @@ import { existsSync } from 'fs';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { initDB, getDB, hashPassword, verifyPassword } from './db.js';
+import Stripe from 'stripe';
 
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: '2023-10-16',
+});
 // Optional import — server starts even if fluent-ffmpeg is not installed
 let ffmpeg = null;
 try {
@@ -51,8 +55,91 @@ app.use(globalLimiter);
 // Appliquer le limiteur strict sur les routes d'authentification
 app.use('/api/auth/', authLimiter);
 
-// Enable CORS and JSON parsing (increase limit for base64 uploads)
+// Enable CORS
 app.use(cors());
+
+// Stripe Webhook needs the raw body
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
+  const sig = req.headers['stripe-signature'];
+  const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
+  } catch (err) {
+    console.error(`⚠️  Webhook signature verification failed: ${err.message}`);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  // Gérer l'événement Stripe
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object;
+    
+    // On extrait les metadata qu'on a passées lors de la création de la session
+    const { userId, eventId, plan, billingCycle, quotaBytes, realAmount, isEvent } = session.metadata;
+
+    try {
+      const db = getDB();
+      const subId = 'sub_' + Date.now() + '_' + Math.round(Math.random() * 1000);
+      const now = new Date().toISOString();
+      const parsedQuota = parseInt(quotaBytes, 10);
+      const parsedAmount = parseFloat(realAmount);
+
+      let expiresAt = null;
+
+      if (isEvent === 'true') {
+        await db.run('UPDATE events SET plan = ? WHERE id = ?', plan, eventId);
+      } else {
+        const expirationDate = new Date();
+        if (billingCycle === 'monthly') {
+          expirationDate.setMonth(expirationDate.getMonth() + 1);
+        } else {
+          expirationDate.setFullYear(expirationDate.getFullYear() + 1);
+        }
+        expiresAt = expirationDate.toISOString();
+        await db.run('UPDATE users SET plan = ?, planExpiresAt = ? WHERE id = ?', plan, expiresAt, userId);
+      }
+
+      await db.run(
+        `INSERT INTO subscriptions (id, userId, type, plan, eventId, status, quotaBytes, createdAt, expiresAt, amount, notes)
+         VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
+        subId, userId || null, isEvent === 'true' ? 'event' : billingCycle, plan, eventId || null,
+        parsedQuota, now, isEvent === 'true' ? null : expiresAt, parsedAmount, 'Paiement Stripe (Checkout) réussi'
+      );
+
+      if (isEvent === 'true') {
+        await recalculateEventQuota(db, eventId);
+      } else if (userId) {
+        const userEvents = await db.all('SELECT id FROM events WHERE creatorId = ?', userId);
+        for (let ue of userEvents) {
+          await recalculateEventQuota(db, ue.id);
+        }
+      }
+
+      // Create Admin notification
+      const notifId = 'notif_' + Date.now() + '_' + Math.round(Math.random() * 1000);
+      const message = isEvent === 'true'
+        ? `Nouveau paiement événement : plan ${plan} pour event ${eventId} — ${parsedAmount}€`
+        : `Nouveau abonnement : plan ${plan} pour user ${userId} — ${parsedAmount}€`;
+
+      await db.run(
+        `INSERT INTO admin_notifications (id, type, userId, eventId, plan, amount, message, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        notifId,
+        isEvent === 'true' ? 'new_event_payment' : 'new_subscription',
+        userId || null, eventId || null, plan, parsedAmount || null, message, now
+      );
+
+    } catch (err) {
+      console.error('Error handling checkout.session.completed:', err);
+      // We don't return 500 here to Stripe, because the event was received correctly. 
+      // Or maybe we do to force a retry? It's better to log it.
+    }
+  }
+
+  res.send();
+});
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
@@ -1527,8 +1614,8 @@ app.get('/api/user/quota', async (req, res) => {
   }
 });
 
-// POST /api/payments/mock-checkout — Simulation d'un paiement Stripe/CB et activation du plan
-app.post('/api/payments/mock-checkout', async (req, res) => {
+// POST /api/payments/create-checkout-session — Création d'une session de paiement Stripe
+app.post('/api/payments/create-checkout-session', async (req, res) => {
   const { userId, eventId, plan } = req.body;
   const cycle = req.body.billingCycle || 'yearly';
 
@@ -1546,74 +1633,46 @@ app.post('/api/payments/mock-checkout', async (req, res) => {
       ? 0 
       : (cycle === 'yearly' ? parseFloat(planRow.price_yearly) : parseFloat(planRow.price_monthly));
       
+    if (realAmount <= 0) {
+      return res.status(400).json({ error: 'Le montant doit être supérieur à 0 pour utiliser Stripe.' });
+    }
+
     const quotaBytes = PLAN_QUOTAS[plan] || PLAN_QUOTAS.free;
-    const subId   = 'sub_' + Date.now() + '_' + Math.round(Math.random() * 1000);
-    const now     = new Date().toISOString();
     const isEvent = !!eventId;
 
-    if (isEvent) {
-      await db.run(
-        'UPDATE events SET plan = ? WHERE id = ?',
-        plan, eventId
-      );
-    } else {
-      // monthly or yearly subscription for Starter/Pro
-      const expiresAt = new Date();
-      if (cycle === 'monthly') {
-        expiresAt.setMonth(expiresAt.getMonth() + 1);
-      } else {
-        expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      line_items: [
+        {
+          price_data: {
+            currency: 'eur',
+            product_data: {
+              name: planRow.name || `Plan ${plan.toUpperCase()}`,
+              description: isEvent ? 'Forfait de stockage événementiel' : `Abonnement ${cycle === 'yearly' ? 'annuel' : 'mensuel'} à Eyes of Memorie`,
+            },
+            unit_amount: Math.round(realAmount * 100), // Stripe requiert le montant en centimes
+          },
+          quantity: 1,
+        },
+      ],
+      mode: 'payment',
+      success_url: `${req.headers.origin}/premium?success=true`,
+      cancel_url: `${req.headers.origin}/premium?canceled=true`,
+      metadata: {
+        userId: userId || '',
+        eventId: eventId || '',
+        plan: plan,
+        billingCycle: cycle,
+        quotaBytes: quotaBytes.toString(),
+        realAmount: realAmount.toString(),
+        isEvent: isEvent.toString()
       }
-      await db.run(
-        'UPDATE users SET plan = ?, planExpiresAt = ? WHERE id = ?',
-        plan, expiresAt.toISOString(), userId
-      );
-    }
-
-    // Insert payment record
-    const subExpiresAt = isEvent ? null : expiresAt?.toISOString();
-    await db.run(
-      `INSERT INTO subscriptions (id, userId, type, plan, eventId, status, quotaBytes, createdAt, expiresAt, amount, notes)
-       VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
-      subId, userId || null, isEvent ? 'event' : cycle, plan, eventId || null,
-      quotaBytes, now, subExpiresAt, realAmount, 'Simulation de paiement Stripe Mock réussie (Prix sécurisé)'
-    );
-
-    // Call dynamic quota recalculation
-    if (isEvent) {
-      await recalculateEventQuota(db, eventId);
-    } else if (userId) {
-      const userEvents = await db.all('SELECT id FROM events WHERE creatorId = ?', userId);
-      for (let ue of userEvents) {
-        await recalculateEventQuota(db, ue.id);
-      }
-    }
-
-    // Create Admin notification
-    const notifId = 'notif_' + Date.now() + '_' + Math.round(Math.random() * 1000);
-    const message = isEvent
-      ? `Nouveau paiement événement : plan ${plan} pour event ${eventId}${amount ? ` — ${amount}€` : ''}`
-      : `Nouveau abonnement : plan ${plan} pour user ${userId}${amount ? ` — ${amount}€` : ''}`;
-
-    await db.run(
-      `INSERT INTO admin_notifications (id, type, userId, eventId, plan, amount, message, createdAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      notifId,
-      isEvent ? 'new_event_payment' : 'new_subscription',
-      userId || null, eventId || null, plan, amount || null, message, now
-    );
-
-    console.log(`[PREMIUM PAYMENT APPROVED] ${message}`);
-
-    res.json({ 
-      success: true, 
-      subscriptionId: subId, 
-      quotaBytes, 
-      message: "Paiement validé avec succès. Votre plan a été mis à jour." 
     });
+
+    res.json({ success: true, url: session.url });
   } catch (err) {
     console.error('Checkout error:', err);
-    res.status(500).json({ error: 'Erreur lors du traitement du paiement' });
+    res.status(500).json({ error: 'Erreur lors de la création de la session Stripe' });
   }
 });
 
