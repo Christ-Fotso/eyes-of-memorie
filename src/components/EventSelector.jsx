@@ -277,18 +277,24 @@ export default function EventSelector({ currentUser, onSelectEvent, onJoinConfig
       if (data.success) {
         if (addonPlan) {
           try {
-            await fetch('/api/payments/mock-checkout', {
+            const checkoutRes = await fetch('/api/payments/create-checkout-session', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 userId: currentUser.id,
                 eventId: data.event.id,
-                plan: addonPlan,
-                amount: addonPlan === 'event_s' ? 9.99 : addonPlan === 'event_m' ? 17.99 : 25.99
+                plan: addonPlan
               })
             });
+            const checkoutData = await checkoutRes.json();
+            if (checkoutRes.ok && checkoutData.success && checkoutData.url) {
+              window.location.href = checkoutData.url;
+              return; // Stop execution to allow redirection
+            }
           } catch(e) {
             console.error('Error activating addon:', e);
+            setFormError('L\'événement a été créé mais le paiement a échoué. Vous pourrez l\'améliorer plus tard.');
+            return;
           }
         }
         setShowCreateModal(false);
